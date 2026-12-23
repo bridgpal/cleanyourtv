@@ -877,7 +877,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnWifi.setOnClickListener(v -> openNetworkPill());
         btnVpn.setOnClickListener(v -> openVpnPill());
         btnWifi.setOnLongClickListener(v -> {
-            open(systemIntent(Settings.ACTION_WIFI_SETTINGS));
+            showWifiMenu();
             return true;
         });
         launcherSettingsButton = cfg.launcherSettingsButton;
@@ -3320,6 +3320,38 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         g += (int) ((255 - g) * amount);
         b += (int) ((255 - b) * amount);
         return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    private void showWifiMenu() {
+        View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
+        LinearLayout rows = panel.findViewById(R.id.rows);
+        PopupWindow popup = glassPopup(panel, (int) (244 * density));
+        addSettingsMenuRow(rows, popup, R.string.open_portal, this::openPortal);
+        // The receiver's notification settings only affect shared playback controls.
+        // Android owns the Enable/Disable action on the receiver's App info page.
+        String receiver = "com.google.android.apps.mediashell";
+        try {
+            boolean enabled = getPackageManager().getApplicationInfo(receiver,
+                    PackageManager.MATCH_DISABLED_COMPONENTS).enabled;
+            Intent info = SystemSettings.appInfo(this, receiver);
+            if (info != null) addSettingsMenuRow(rows, popup,
+                    enabled ? R.string.cast_on_settings : R.string.cast_off_settings, () -> open(info));
+        } catch (PackageManager.NameNotFoundException absent) {
+            // Other TV firmware may not have Google Cast.
+        }
+        addSettingsMenuRow(rows, popup, R.string.quick_network,
+                () -> open(systemIntent(Settings.ACTION_WIFI_SETTINGS)));
+        dropIn(popup, panel, btnWifi, getResources().getBoolean(R.bool.rtl_menu_bar)
+                ? Gravity.START : Gravity.END);
+        rows.getChildAt(0).requestFocus();
+    }
+
+    private void openPortal() {
+        // Plain HTTP gives a hotel network a chance to redirect the browser to its login page.
+        Intent page = new Intent(Intent.ACTION_VIEW, Uri.parse("http://neverssl.com/"))
+                .addCategory(Intent.CATEGORY_BROWSABLE).setPackage(BeyondDock.PORTAL);
+        if (page.resolveActivity(getPackageManager()) == null) page.setPackage(null);
+        open(page);
     }
 
     /**

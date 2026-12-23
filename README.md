@@ -4,7 +4,9 @@ My personal fork of [CleanYourTV](https://github.com/Gathin23/cleanyourtv), base
 
 [Build and set up my version](docs/chromecast/README.md#reproduce-this-setup) · [Chromecast preset](docs/chromecast/preset.json) · [Original CleanYourTV README](README.upstream.md)
 
-![Aurora over the mountains, with a travel clock and six-app dock](docs/chromecast/aurora.jpg)
+![Animated Aurora moving above the mountains and six-app dock on my Chromecast](docs/chromecast/aurora.webp)
+
+*Recorded on the Chromecast. The README preview loops at 20 fps. [View a still image](docs/chromecast/aurora.jpg).*
 
 ## What I changed
 
@@ -18,8 +20,15 @@ Apple TV, YouTube, Prime Video, Hulu, Max and Tubi stay in one row. The glass ti
 
 I use the original-color logos from [SicMundus86’s Projectivy Icon Pack 1.1.9](https://github.com/SicMundus86/ProjectivyIconPack/releases) across the dock and App Library. This repo includes an [importer](docs/chromecast/import_logos.py) and [checksums for 17 logos](docs/chromecast/logos.json). The artwork comes from a separate download. [Follow the import instructions](docs/chromecast/README.md#optional-logo-artwork) to match the screenshots, or keep the apps’ own artwork.
 
+### Rust wallpapers
+
+Aurora and Liquid run locally without streaming video. In the [optional Rust build](docs/chromecast/README.md#rust-animation-build-for-32-bit-chromecast), a worker draws the moving light on its own surface so the clock, mountains and dock can stay sharp without being redrawn every frame.
+
+On my Chromecast at 1080p, both wallpapers reached about 60 fps in short samples on an idle Home screen. I measured frame presentation times with Android’s SurfaceFlinger. The portable build uses Java and works without the Rust toolchain.
+
 ### Travel and controls
 
+- **Hotel Wi-Fi.** Hold OK on the Wi-Fi icon to [open the captive portal or manage Google Cast](docs/chromecast/README.md#hotel-wi-fi). A short press still opens the usual network shortcut.
 - **Travel clock and weather.** The launcher shows the local time, date, temperature and conditions without changing the Chromecast’s system time zone.
 - **Home button.** I use CleanYourTV’s Home redirect with Google TV still installed. A short or long press on the gear opens the same menu, with Wallpaper first.
 

@@ -23,6 +23,16 @@ Press or hold the gear and choose **Wallpaper**. Choose a single scene to keep i
 
 All four scenes are drawn in code. Pictures and Shuffle can use personal images placed in the app's `files/wallpapers/` directory. Shuffle can run on boot, on return from another app, or both. No personal image collection is included.
 
+## Hotel Wi-Fi
+
+Press the Wi-Fi icon for the usual network shortcut. Hold OK on it for three options.
+
+- **Open captive portal** opens BrowseHere, or another browser if needed, at `http://neverssl.com/`. Hotel Wi-Fi can redirect that request to its sign-in page. If you see NeverSSL itself, the network did not redirect the request. Check the network and hotel instructions.
+- **Google Cast** shows whether the receiver app is enabled. Choose it, then select **Disable** or **Enable** on Android’s App info screen and confirm. This option appears on TVs with the Google Cast receiver and an App info screen.
+- **Network** opens Android’s Wi-Fi settings directly.
+
+![Wi-Fi hold menu with captive portal, Google Cast and network settings](wifi-menu.jpg)
+
 ## Travel clock and privacy
 
 This build uses the Internet while Home is active. [TravelHeader](../../launcher/app/src/main/java/com/gathin/tvhome/TravelHeader.java) asks [ipwho.is](https://ipwho.is/) for a time zone and approximate coordinates based on the public IP. It sends coordinates rounded to two decimal places to [Open-Meteo](https://open-meteo.com/) for current conditions in Fahrenheit. The clock falls back to its saved time zone or the device setting. It leaves Android's time zone unchanged. A VPN can affect the detected location.
@@ -37,6 +47,24 @@ cd launcher
 adb install -r app/build/outputs/apk/release/app-release.apk
 cd ..
 ```
+
+### Rust animation build for 32-bit Chromecast
+
+For the faster Liquid and Aurora renderer, use a Linux shell with Rust installed through rustup. Check that `adb shell getprop ro.product.cpu.abilist` includes `armeabi-v7a`. Run the following from the repository root instead of the portable build above.
+
+```sh
+rustup target add armv7-linux-androideabi
+cd launcher
+rustc --edition 2021 --test motion/motion.rs -o /tmp/tvhome-motion-tests
+/tmp/tvhome-motion-tests
+./gradlew --no-daemon -PrustMotion testReleaseUnitTest lintRelease assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+cd ..
+```
+
+The [Rust renderer](../../launcher/motion/motion.rs) computes both light textures on a worker thread. Android scales a separate 320 × 180 surface while the skyline, clock and dock stay at the display resolution. The portable build keeps the Java calculations and requires no Rust toolchain.
+
+### Apply the preset
 
 On a fresh setup, copy the preset before opening Home. On an existing setup, save your own config first because the push replaces it. The preset targets Google TV. Remove the stock_home_redirect entry on devices with a different system launcher.
 

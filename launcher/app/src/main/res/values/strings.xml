@@ -2,6 +2,9 @@
 <resources>
     <string name="app_name">Home</string>
     <string name="inputs">Inputs</string>
+    <string name="open_portal" translatable="false">Open captive portal</string>
+    <string name="cast_on_settings" translatable="false">Google Cast · On…</string>
+    <string name="cast_off_settings" translatable="false">Google Cast · Off…</string>
     <string name="wifi">Wi-Fi</string>
     <string name="settings">Settings</string>
     <string name="choose_input">Inputs</string>

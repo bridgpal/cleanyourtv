@@ -109,6 +109,7 @@ final class WallpaperPlayer {
     private Bitmap current;
     private final DayNightWallpaper motion;
     private final Bitmap texture;
+    private final android.view.SurfaceHolder lightLayer;
     private final boolean animate;
     private final SceneDetails details;
     private final Runnable changeDunes = this::updateDunes;
@@ -139,9 +140,23 @@ final class WallpaperPlayer {
         if (!active || closed || loading) return;
         loading = true;
         boolean night = DayNightWallpaper.night(choice, java.time.LocalTime.now(zone).getHour());
-        double seconds = animate ? android.os.SystemClock.uptimeMillis() / 1000.0 : 0;
+        long start = android.os.SystemClock.uptimeMillis();
         decoder.execute(() -> {
-            motion.draw(night, seconds);
+            motion.draw(night, animate ? start / 1000.0 : 0);
+            texture.setPixels(motion.pixels, 0, DayNightWallpaper.W, 0, 0,
+                    DayNightWallpaper.W, DayNightWallpaper.H);
+            // SurfaceFlinger scales just the soft light layer. The clock, dock and skyline
+            // remain in the display-resolution window and do not redraw for each frame.
+            if (lightLayer != null && lightLayer.getSurface().isValid()) {
+                Canvas canvas = lightLayer.lockCanvas();
+                if (canvas != null) {
+                    try {
+                        canvas.drawBitmap(texture, 0, 0, null);
+                    } finally {
+                        lightLayer.unlockCanvasAndPost(canvas);
+                    }
+                }
+            }
             root.post(() -> {
                 loading = false;
                 if (!active || closed) return;
@@ -150,10 +165,9 @@ final class WallpaperPlayer {
                     return;
                 }
                 details.setNight(night);
-                texture.setPixels(motion.pixels, 0, DayNightWallpaper.W, 0, 0,
-                        DayNightWallpaper.W, DayNightWallpaper.H);
-                image.invalidate();
-                if (animate) root.postDelayed(nextFrame, 66);
+                if (lightLayer == null) image.invalidate();
+                else if (DayNightWallpaper.nativeMotion()) root.postOnAnimation(nextFrame);
+                else root.postDelayed(nextFrame, Math.max(1, start + 50 - android.os.SystemClock.uptimeMillis()));
             });
         });
     }
@@ -237,11 +251,22 @@ final class WallpaperPlayer {
                 Bitmap.Config.ARGB_8888);
         details = motion != null || DayNightWallpaper.dunes(choice)
                 ? new SceneDetails(context, motion != null) : null;
+        android.view.SurfaceView layer = motion != null && animate ? new android.view.SurfaceView(context) : null;
+        lightLayer = layer == null ? null : layer.getHolder();
+        if (lightLayer != null) {
+            lightLayer.setFormat(android.graphics.PixelFormat.RGBA_8888);
+            lightLayer.setFixedSize(DayNightWallpaper.W, DayNightWallpaper.H);
+        }
         if (details != null) {
-            if (texture != null) image.setImageBitmap(texture);
-            if (texture != null) image.getDrawable().setFilterBitmap(true);
+            if (texture != null) {
+                texture.setDensity(Bitmap.DENSITY_NONE);
+                if (layer == null) {
+                    image.setImageBitmap(texture);
+                    image.getDrawable().setFilterBitmap(true);
+                }
+            }
             root.addView(details, 0, new FrameLayout.LayoutParams(-1, -1));
-            if (motion != null) root.addView(image, 0, new FrameLayout.LayoutParams(-1, -1));
+            if (motion != null) root.addView(layer == null ? image : layer, 0, new FrameLayout.LayoutParams(-1, -1));
             tone = new WallpaperTone((x,y) -> 0xff101426, width, height, width, height);
         } else if (config.wallpaperEnabled && !files.isEmpty()) {
             root.addView(image, 0, new FrameLayout.LayoutParams(

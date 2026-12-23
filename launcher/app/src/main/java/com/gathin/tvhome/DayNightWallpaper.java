@@ -50,8 +50,10 @@ final class DayNightWallpaper {
     }
 
     void draw(boolean night, double seconds) {
-        if (night) aurora(seconds * .812);
-        else liquid(seconds * .52);
+        double phase = seconds * (night ? .812 : .52);
+        if (Native.available && renderMotion(pixels, (float) (phase % (200 * PI)), night)) return;
+        if (night) aurora(phase);
+        else liquid(phase);
     }
 
     private void liquid(double t) {
@@ -78,6 +80,22 @@ final class DayNightWallpaper {
         double fade = 1 - max(0,d)/74;
         return min(1,(d+4)/6) * fade * fade;
     }
+
+    private static native boolean renderMotion(int[] pixels, float phase, boolean night);
+
+    private static final class Native {
+        static final boolean available = load();
+        private static boolean load() {
+            try {
+                System.loadLibrary("motion");
+                return true;
+            } catch (UnsatisfiedLinkError missing) {
+                return false;
+            }
+        }
+    }
+
+    static boolean nativeMotion() { return Native.available; }
 
     private void aurora(double t) {
         for (int i = 0; i < W; i++) {
