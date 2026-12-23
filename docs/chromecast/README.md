@@ -6,7 +6,7 @@ This fork builds `com.gathin.tvhome.personal` on top of [CleanYourTV](https://gi
 
 ## Home and App Library
 
-The [Chromecast preset](config.json) pins Apple TV, YouTube, Prime Video, Hulu, Max and Tubi. The dock has no second row. New installs stay in the library. The focused tile grows in place, and the dock and header adapt to the background.
+The [Chromecast preset](preset.json) pins Apple TV, YouTube, Prime Video, Hulu, Max and Tubi. The dock has no second row. New installs stay in the library. The focused tile grows in place, and the dock and header adapt to the background.
 
 Open the grid icon for **Beyond the Dock**. Streaming and Utilities omit dock apps and the Pipes screensaver. Press OK to open an app or hold OK for options. BrowseHere comes first in Utilities for hotel Wi-Fi sign-in.
 
@@ -43,7 +43,7 @@ On a fresh setup, copy the preset before opening Home. On an existing setup, sav
 ```sh
 files=/sdcard/Android/data/com.gathin.tvhome.personal/files
 adb shell mkdir -p "$files"
-adb push docs/chromecast/config.json "$files/config.json"
+adb push docs/chromecast/preset.json "$files/config.json"
 adb shell am start -n com.gathin.tvhome.personal/com.gathin.tvhome.MainActivity
 ```
 
