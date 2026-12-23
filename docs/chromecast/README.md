@@ -64,24 +64,34 @@ cd ..
 
 The [Rust renderer](../../launcher/motion/motion.rs) computes both light textures on a worker thread. Android scales a separate 320 × 180 surface while the skyline, clock and dock stay at the display resolution. The portable build keeps the Java calculations and requires no Rust toolchain.
 
-### Apply the preset
+### First launch
 
-On a fresh setup, copy the preset before opening Home. On an existing setup, save your own config first because the push replaces it. The preset targets Google TV. Remove the stock_home_redirect entry on devices with a different system launcher.
+Both builds include the [Chromecast preset](preset.json). Open the launcher after installation.
 
 ```sh
-files=/sdcard/Android/data/com.gathin.tvhome.personal/files
-adb shell mkdir -p "$files"
-adb push docs/chromecast/preset.json "$files/config.json"
 adb shell am start -n com.gathin.tvhome.personal/com.gathin.tvhome.MainActivity
 ```
 
-Open the gear menu and select a built-in wallpaper. Home redirection uses the launcher's accessibility service. Enable it in Android accessibility settings if desired and test the physical Home button. Keep the system launcher available. [Pipes TV](https://github.com/TheWombRaider/pipes-tv) and Button Mapper are separate apps.
+A clean install starts with **Aurora** all day, six dock slots, 50% dock opacity, the system clock format, animations and advanced effects. Missing apps leave space for you to edit the dock. Existing installs keep their saved wallpaper and layout. An external `config.json` takes precedence over the bundled preset.
+
+**Home shortcut.** Enable the Home button accessibility service in Android settings if you want it to intercept Home. The preset maps a tap to the launcher and a hold to the Google TV dashboard, with the stock redirect as a fallback. Test both on the physical remote. Keep Google TV available. [Pipes TV](https://github.com/TheWombRaider/pipes-tv) and Button Mapper are separate apps.
+
+### Customize the setup
+
+The gear keeps Wallpaper, System settings and dock editing available. Launcher Settings is hidden from the gear and quick settings menus. For one-time access, an agent or developer can open the panel directly on an authorized device.
+
+```sh
+adb shell am start -a com.gathin.tvhome.action.LAUNCHER_SETTINGS -n com.gathin.tvhome.personal/com.gathin.tvhome.MainActivity
+```
+
+To restore the menu entry, set `"launcher_settings_button": true` in the active config and restart the launcher. Edit the bundled preset before building or use an external config at `/sdcard/Android/data/com.gathin.tvhome.personal/files/config.json`. Start from your existing file if you have one, otherwise copy the linked preset. Back up your config first. Replacing an external config can reset choices made on the TV.
 
 ### Optional logo artwork
 
 The launcher falls back to each app's artwork. To reproduce the screenshots, download [SicMundus86's Projectivy Icon Pack 1.1.9](https://github.com/SicMundus86/ProjectivyIconPack/releases). Run the [importer](import_logos.py) with the local APK and a new output directory. It checks the [17 image hashes](logos.json) before writing any files. The APK stays on your computer.
 
 ```sh
+files=/sdcard/Android/data/com.gathin.tvhome.personal/files
 tmp=$(mktemp -d)
 python3 docs/chromecast/import_logos.py /path/to/pack.apk "$tmp/dock-logos"
 adb push "$tmp/dock-logos" "$files/"

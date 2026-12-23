@@ -8,6 +8,10 @@ My personal fork of [CleanYourTV](https://github.com/Gathin23/cleanyourtv), base
 
 *Recorded on the Chromecast. The README preview loops at 20 fps. [View a still image](docs/chromecast/aurora.jpg).*
 
+## First launch
+
+A fresh install opens on **Aurora** with [my six-app preset](docs/chromecast/preset.json) already built in. The gear keeps Wallpaper, System settings and dock editing handy. Launcher Settings stays [available for advanced changes](docs/chromecast/README.md#customize-the-setup) without taking up a menu slot.
+
 ## What I changed
 
 ### Apple TV dock
@@ -30,7 +34,7 @@ On my Chromecast at 1080p, both wallpapers reached about 60 fps in short samples
 
 - **Hotel Wi-Fi.** Hold OK on the Wi-Fi icon to [open the captive portal or manage Google Cast](docs/chromecast/README.md#hotel-wi-fi). A short press still opens the usual network shortcut.
 - **Travel clock and weather.** The launcher shows the local time, date, temperature and conditions without changing the Chromecast’s system time zone.
-- **Home button.** I use CleanYourTV’s Home redirect with Google TV still installed. A short or long press on the gear opens the same menu, with Wallpaper first.
+- **Home button.** With the Home button service enabled, a tap opens this launcher and a hold requests the Google TV dashboard. The stock redirect stays available as a fallback. A short or long press on the gear opens the same menu, with Wallpaper first.
 
 ## Beyond the Dock
 
@@ -70,7 +74,7 @@ Under **Shuffle**, choose to change pictures on boot, when returning from anothe
 
 ## Running this fork
 
-I tested this build on a Chromecast with Google TV running Android TV 14 at 1080p. The personal package is `com.gathin.tvhome.personal`. The [setup guide](docs/chromecast/README.md) covers building, installing, copying the preset and enabling the Home shortcut. Pipes TV and Button Mapper are separate apps.
+I tested this build on a Chromecast with Google TV running Android TV 14 at 1080p. The personal package is `com.gathin.tvhome.personal`. The [setup guide](docs/chromecast/README.md) covers building, installing, customizing the preset and enabling the Home shortcut. Pipes TV and Button Mapper are separate apps.
 
 **Privacy** — My travel features add Internet access. While Home is active, the launcher uses ipwho.is to estimate the time zone and location, then sends rounded coordinates to Open-Meteo for weather. [How the travel clock handles location](docs/chromecast/README.md#travel-clock-and-privacy).
 

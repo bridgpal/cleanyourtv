@@ -579,8 +579,18 @@ final class Config {
         File file = dir != null ? new File(dir, FILE_NAME) : null;
         boolean mounted = Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState());
         JSONObject json = readOverlay(ctx, file, mounted);
+        SharedPreferences choices = ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE);
+        boolean fresh = !choices.contains(THEME_SIGNATURE_KEY) && choices.getAll().isEmpty();
+        applied = json != null;
+        boolean usePreset = useBundledPreset(applied, fresh, choices.getBoolean("bundled_preset", false));
+        if (usePreset) {
+            try {
+                json = new JSONObject(BuildConfig.CHROMECAST_PRESET);
+            } catch (JSONException invalid) {
+                Log.w(TAG, "Invalid bundled preset", invalid);
+            }
+        }
         if (json != null) {
-            applied = true;
             dock = stringList(json, "dock_apps", dock);
             fillDock = bool(json, "fill_dock", fillDock);
             hidden = stringList(json, "hidden_apps", hidden);
@@ -699,9 +709,18 @@ final class Config {
         for (String pkg : topBarApps) if (!hidden.contains(pkg)) hidden.add(pkg);
         // A theme push or reset invalidates choices made on the TV. On first use, remember the
         // current theme without clearing choices from an older launcher version.
-        SharedPreferences choices = ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE);
         // Unmounted storage looks like a theme reset; compare only once the file is readable.
-        if (mounted) syncThemeChoices(choices, dir, file);
+        if (mounted) {
+            syncThemeChoices(choices, dir, file);
+            if (fresh) {
+                SharedPreferences.Editor first = choices.edit().putBoolean("bundled_preset", usePreset);
+                if (json != null && DayNightWallpaper.AURORA.equals(json.optString("wallpaper_choice"))
+                        && !new File(dir, WALLPAPER_NAME).isFile() && bool(json, "wallpaper", true)) {
+                    first.putString(WALLPAPER_CHOICE_KEY, DayNightWallpaper.AURORA);
+                }
+                first.apply();
+            }
+        }
         int chosenColumns = choices.getInt("columns", columns);
         if (chosenColumns >= 4 && chosenColumns <= 7) columns = chosenColumns;
         int chosenRows = choices.getInt(ROWS_BELOW_DOCK_KEY, rowsBelow);
@@ -789,6 +808,11 @@ final class Config {
                     r.optString("name", "Grand Prix").trim(), r.optString("place", "").trim(), parsed));
         }
         return races;
+    }
+
+    // Existing installations without an overlay retain the layout they previously used.
+    static boolean useBundledPreset(boolean overlay, boolean fresh, boolean optedIn) {
+        return !overlay && (fresh || optedIn);
     }
 
     private static void syncThemeChoices(SharedPreferences choices, File dir, File config) {

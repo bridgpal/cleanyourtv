@@ -43,5 +43,13 @@
   "library_ok_opens": true,
   "app_library_selection": false,
   "show_library_pill": false,
-  "fill_dock": false
+  "fill_dock": false,
+  "wallpaper_choice": "Aurora",
+  "clock_format": "system",
+  "show_greeting": false,
+  "launcher_settings_button": false,
+  "home_long_press_home": true,
+  "app_keys": [
+    "hold:KEYCODE_HOME:notifications"
+  ]
 }

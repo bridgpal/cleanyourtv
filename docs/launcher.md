@@ -58,7 +58,7 @@ Press or hold the gear to open the menu.
 
 - **Wallpaper** opens the [wallpaper picker](chromecast/README.md#wallpaper).
 - **System settings** opens Android settings.
-- **Launcher settings** opens preferences for Home.
+- **Launcher settings** appears only when `launcher_settings_button` is enabled. See [how to open it or restore the entry](chromecast/README.md#customize-the-setup).
 - **Inputs** and **Network** appear when configured in the top menu.
 - **Native settings**, where the TV ships a settings app of its own beside Android's - Xiaomi China,
   TCL/FFALCON and Fire OS are in `settings_fallback_components` - because that app holds pages
@@ -167,7 +167,7 @@ tools/tv.py 'settings put secure screensaver_components com.gathin.tvhome/.Clock
 - `HOME_KEY_SERVICE=1` also fixes sticks whose Home key sends ALL_APPS, and opens Settings from the remote's
   **gear** button, even one Android does not map (scancodes or keycodes in config.xml).
 - With `settings_key_panel` the gear opens a [small quick settings panel](quick-settings-panel.jpg)
-  over Home or any app: TV settings, Display, Network, Apps and Launcher settings.
+  over Home or any app with TV settings, Display, Network and Apps. Launcher settings appears when `launcher_settings_button` is enabled.
 
 The full `app_keys` format is in the [`themes/README.md` keys table](../themes/README.md#keys).
 

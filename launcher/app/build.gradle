@@ -6,7 +6,11 @@ android {
     namespace 'com.gathin.tvhome'
     compileSdk 34
 
+    buildFeatures { buildConfig true }
     defaultConfig {
+        // Bundle the same preset readers can edit. No external files needed on first launch.
+        def preset = new groovy.json.JsonSlurper().parse(file('../../docs/chromecast/preset.json'))
+        buildConfigField 'String', 'CHROMECAST_PRESET', groovy.json.JsonOutput.toJson(groovy.json.JsonOutput.toJson(preset))
         // Opt-in identity for firmware with a package-name HOME allowlist.
         // Xiaomi: docs/devices/xiaomi-mitv-aetp0-dofus.md (com.ts.launcher).
         // ColorOS TV: docs/devices/oppo-k9-55-oppocnm632.md (com.oneplus.tv.launcher2).
@@ -68,5 +72,4 @@ if (providers.gradleProperty('rustMotion').isPresent()) {
     preBuild.dependsOn(buildMotion)
     android.sourceSets.main.jniLibs.srcDir(layout.buildDirectory.dir('rustMotion'))
     android.packagingOptions.jniLibs.useLegacyPackaging = true
-    android.buildTypes.release.setProguardFiles([android.getDefaultProguardFile('proguard-android-optimize.txt'), 'motion-rules.pro'])
 }

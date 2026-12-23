@@ -3912,8 +3912,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 () -> WallpaperGallery.open(this, this::recreate));
         addSettingsMenuRow(rows, popup, R.string.system_settings_label,
                 () -> open(systemIntent(Settings.ACTION_SETTINGS)));
-        addSettingsMenuRow(rows, popup, R.string.launcher_settings, () -> startActivityForResult(
-                new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST));
+        if (launcherSettingsButton) addSettingsMenuRow(rows, popup, R.string.launcher_settings,
+                () -> startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST));
         if (topMenu) {
             if (showInputsMenuRow) addSettingsMenuRow(rows, popup, R.string.inputs, this::showInputs);
             addSettingsMenuRow(rows, popup, R.string.quick_network, this::openNetworkPill);

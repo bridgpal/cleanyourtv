@@ -1,4 +1,3 @@
-# Shrink and optimise, but keep class and method names: the size win comes from dropping unused
-# AndroidX code, not from renaming, and readable stack traces matter more in a sideloaded app
-# where crash reports arrive as screenshots.
--dontobfuscate
+# Keep launcher class names and the JNI entry point. R8 may shorten other member names.
+-keep,allowshrinking,allowoptimization class com.gathin.tvhome.**
+-keepclasseswithmembernames,includedescriptorclasses class * { native <methods>; }
