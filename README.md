@@ -8,10 +8,20 @@ My personal fork of [CleanYourTV](https://github.com/Gathin23/cleanyourtv), base
 
 ## What I changed
 
-- **Six-app dock.** Apple TV, YouTube, Prime Video, Hulu, Max and Tubi stay in one row. The focused icon grows in place. The glass tint and header contrast follow the wallpaper. No greeting, second row or automatic additions.
+### Apple TV dock
+
+I measured the dock against tvOS 27 screenshots to reproduce the Apple TV look as closely as possible, down to the tile spacing, height above the bottom edge and rounding at each end. Focus an icon and it grows by 22% in place. Focus the first or last icon and only that end of the glass dock extends outward, with a tighter curve around the enlarged tile.
+
+Apple TV, YouTube, Prime Video, Hulu, Max and Tubi stay in one row. The glass tint and header contrast follow the wallpaper. I removed the greeting and the second row, and new installs stay off the dock.
+
+### Projectivy Icon Pack
+
+I use the original-color logos from [SicMundus86’s Projectivy Icon Pack 1.1.9](https://github.com/SicMundus86/ProjectivyIconPack/releases) across the dock and App Library. This repo includes an [importer](docs/chromecast/import_logos.py) and [checksums for 17 logos](docs/chromecast/logos.json). The artwork comes from a separate download. [Follow the import instructions](docs/chromecast/README.md#optional-logo-artwork) to match the screenshots, or keep the apps’ own artwork.
+
+### Travel and controls
+
 - **Travel clock and weather.** The launcher shows the local time, date, temperature and conditions without changing the Chromecast’s system time zone.
 - **Home button.** I use CleanYourTV’s Home redirect with Google TV still installed. A short or long press on the gear opens the same menu, with Wallpaper first.
-- **Matching artwork.** The dock and library can use original-color Projectivy logos. [Import the 17 logos](docs/chromecast/README.md#optional-logo-artwork) from a local icon pack or keep the apps’ own artwork.
 
 ## Beyond the Dock
 
