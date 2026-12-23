@@ -34,6 +34,7 @@ import androidx.dynamicanimation.animation.SpringForce;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.io.File;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -75,7 +76,9 @@ final class AppLibraryDialog {
     /** Only the latest load fills the catalogue, and it shows the popup if an opening is waiting. */
     private final LibraryLoads loads = new LibraryLoads();
     private final Activity activity;
-    private final Predicate<String> onHome;
+    private final Predicate<String> onHome, onDock;
+    private final File logoDir;
+    private View focusedTile;
     private final Runnable changed;
     private final LinearLayout panel;
     private final boolean reducedMotion;
@@ -104,6 +107,11 @@ final class AppLibraryDialog {
     private boolean highlightShown;
     private final int catalogWidth;
 
+    private int tileHeight() { return dp(okOpens ? 120 : 170); }
+
+    // Header, panel padding, list padding and vertical card margins.
+    private int catalogHeight() { return dp(110) + tileHeight(); }
+
     private void stopHighlight() {
         if (spring != null) spring.cancel();
         if (catalog != null) catalog.stopScroll();
@@ -121,7 +129,7 @@ final class AppLibraryDialog {
         highlight.setLayoutParams(lp);
         highlight.setTranslationY(rect.top - dp(6));
         float x = rect.left - dp(6) + scrollOffset;
-        if (!highlightShown || !animate || !animations) {
+        if (okOpens || !highlightShown || !animate || !animations) {
             spring.cancel();
             highlight.setTranslationX(x - scrollOffset);
         } else spring.animateToFinalPosition(x);
@@ -147,7 +155,7 @@ final class AppLibraryDialog {
      *  setups are unaffected. See LibraryApps.excludedFromCatalog(). */
     private final Set<String> excludedApps;
 
-    AppLibraryDialog(Activity activity, boolean animations, boolean reducedMotion, boolean selectionMode, boolean okOpens, Predicate<String> onHome, Runnable changed, Runnable dismissed, Set<String> excludedApps) {
+    AppLibraryDialog(Activity activity, boolean animations, boolean reducedMotion, boolean selectionMode, boolean okOpens, Predicate<String> onDock, Predicate<String> onHome, Runnable changed, Runnable dismissed, Set<String> excludedApps) {
         this.activity = activity;
         this.animations = animations;
         this.rtl = activity.getResources().getBoolean(R.bool.rtl_app_grid);
@@ -155,6 +163,9 @@ final class AppLibraryDialog {
         this.selectionMode = selectionMode;
         this.okOpens = okOpens && !selectionMode;
         this.onHome = onHome;
+        this.onDock = onDock;
+        File dir = Config.dir(activity);
+        logoDir = dir == null ? null : new File(dir, "dock-logos");
         this.changed = changed;
         this.dismissed = dismissed;
         this.excludedApps = excludedApps;
@@ -165,9 +176,9 @@ final class AppLibraryDialog {
         panel.setPadding(dp(12), dp(8), dp(12), dp(12));
         panel.setBackgroundResource(R.drawable.glass_panel);
         View decor = activity.getWindow().getDecorView();
-        catalogWidth = Math.min(dp(800), Math.max(dp(200), decor.getWidth() - dp(64)));
+        catalogWidth = Math.min(dp(okOpens ? 884 : 800), Math.max(dp(200), decor.getWidth() - dp(64)));
         int width = catalogWidth;
-        int height = dp(280);
+        int height = catalogHeight();
         popup = new PopupWindow(panel, width, height, true);
         popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         popup.setOutsideTouchable(true);
@@ -272,6 +283,8 @@ final class AppLibraryDialog {
     }
 
     private void fill(List<ResolveInfo> catalogue) {
+        if (okOpens) catalogue.removeIf(app -> BeyondDock.PIPES.equals(app.activityInfo.packageName)
+                || onDock.test(app.activityInfo.packageName));
         totalApps = catalogue.size();
         apps = catalogue;
         Map<String, Boolean> home = new HashMap<>();
@@ -283,6 +296,10 @@ final class AppLibraryDialog {
         Collator collator = Collator.getInstance();
         apps.sort((a, b) -> {
             String pa = a.activityInfo.packageName, pb = b.activityInfo.packageName;
+            if (okOpens) {
+                int order = Integer.compare(rank(a), rank(b));
+                return order != 0 ? order : collator.compare(label(a), label(b));
+            }
             if (selectionMode) return LibraryApps.compareCatalog(home.get(pa), label(a), pa,
                     home.get(pb), label(b), pb, collator);
             int priority = LibraryApps.comparePriority(home.get(pa), installTimes.get(pa),
@@ -319,7 +336,11 @@ final class AppLibraryDialog {
         PackageManager pm = activity.getPackageManager();
         LOADER.execute(() -> {
             Drawable loaded;
-            try { loaded = app.loadIcon(pm); }
+            try {
+                loaded = okOpens && logoDir != null
+                        ? AppAdapter.dockLogo(activity, new File(logoDir, pkg + ".png")) : null;
+                if (loaded == null) loaded = app.loadIcon(pm);
+            }
             catch (RuntimeException unavailable) { loaded = null; }
             Drawable result = loaded;
             main.post(() -> {
@@ -350,7 +371,7 @@ final class AppLibraryDialog {
 
     private void showCatalog() {
         stopHighlight();
-        resize(catalogWidth, dp(280));
+        resize(catalogWidth, catalogHeight());
         panel.removeAllViews();
         LinearLayout header = new LinearLayout(activity);
         header.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -376,6 +397,10 @@ final class AppLibraryDialog {
         instructions.setSingleLine(true);
         instructions.setEllipsize(TextUtils.TruncateAt.END);
         instructions.setPadding(dp(12), 0, dp(12), dp(6));
+        if (okOpens && !apps.isEmpty()) {
+            showSections(count);
+            return;
+        }
         panel.addView(instructions, new LinearLayout.LayoutParams(-1, dp(26)));
         panel.setFocusableInTouchMode(apps.isEmpty());
         if (apps.isEmpty()) {
@@ -397,16 +422,17 @@ final class AppLibraryDialog {
         });
         list.setItemAnimator(null);
         list.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        list.setClipToPadding(false);
+        list.setClipToPadding(okOpens);
         list.setPadding(dp(10), dp(8), dp(10), dp(8));
         list.setAdapter(new Catalog());
         shelf.addView(list, new FrameLayout.LayoutParams(-1, -1));
         highlight = new GlassView(activity, null);
+        if (okOpens) highlight.setStyle(Config.GLASS_HALO);
         highlight.setRadius(dp(20));
         highlight.setAlpha(0f);
         highlight.setFocusable(false);
         highlight.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        shelf.addView(highlight, new FrameLayout.LayoutParams(dp(144), dp(180)));
+        shelf.addView(highlight, new FrameLayout.LayoutParams(dp(144), tileHeight() + dp(12)));
         scrollOffset = 0;
         spring = new SpringAnimation(highlight, new FloatPropertyCompat<View>("libraryScrollX") {
             @Override public float getValue(View view) { return view.getTranslationX() + scrollOffset; }
@@ -434,6 +460,80 @@ final class AppLibraryDialog {
         });
     }
 
+    private int rank(ResolveInfo app) {
+        int category = app.activityInfo.applicationInfo.category;
+        return BeyondDock.rank(app.activityInfo.packageName,
+                category == android.content.pm.ApplicationInfo.CATEGORY_VIDEO
+                || category == android.content.pm.ApplicationInfo.CATEGORY_AUDIO);
+    }
+
+    private void showSections(TextView count) {
+        count.setText(apps.size() + " apps outside the dock");
+        focusedTile = null;
+        int split = 0;
+        while (split < apps.size() && rank(apps.get(split)) < 100) split++;
+        int sections = split > 0 && split < apps.size() ? 2 : 1;
+        resize(catalogWidth, dp(114 + sections * 142));
+        if (split > 0) addShelf("Streaming", 0, split, 5);
+        if (split < apps.size()) addShelf("Utilities", split, apps.size(), 6);
+        LinearLayout footer = new LinearLayout(activity);
+        footer.setGravity(Gravity.CENTER_VERTICAL);
+        footer.setPadding(dp(12), 0, dp(12), 0);
+        instructions.setPadding(0, 0, dp(8), 0);
+        instructions.setTextSize(16);
+        instructions.setTextColor(Color.WHITE);
+        footer.addView(instructions, new LinearLayout.LayoutParams(0, -2, 1));
+        footer.addView(text(hint(false), 14, 0xC0FFFFFF));
+        panel.addView(footer, -1, dp(50));
+        View target = focusedTile;
+        panel.post(() -> { if (!closed && target != null && target.isAttachedToWindow()) target.requestFocus(); });
+    }
+
+    private void addShelf(String title, int start, int end, int columns) {
+        TextView heading = text(title, 16, 0xD0FFFFFF);
+        heading.setPadding(dp(12),0,0,0);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        panel.addView(heading, -1, dp(34));
+        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(activity);
+        scroll.setFocusable(false);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.setPadding(dp(6),0,dp(6),0);
+        LinearLayout line = new LinearLayout(activity);
+        scroll.addView(line);
+        panel.addView(scroll, -1, dp(108));
+        int width = Math.max(dp(110), (catalogWidth - dp(36)) / columns - dp(12));
+        for (int i = start; i < end; i++) {
+            ResolveInfo app = apps.get(i);
+            String pkg = app.activityInfo.packageName;
+            String name = BeyondDock.PORTAL.equals(pkg) ? "BrowseHere · Wi-Fi sign-in" : label(app);
+            ImageView tile = new ImageView(activity);
+            tile.setContentDescription(name);
+            tile.setFocusableInTouchMode(true);
+            tile.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            tile.setPadding(dp(5), dp(5), dp(5), dp(5));
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xff363640, 0xff191922});
+            bg.setCornerRadius(dp(15));
+            tile.setBackground(bg);
+            tile.setOnFocusChangeListener((v, focused) -> {
+                bg.setStroke(dp(focused ? 3 : 1), focused ? Color.WHITE : 0x18FFFFFF);
+                if (focused) {
+                    selectedPackage = pkg;
+                    focusedTile = v;
+                    instructions.setText(name);
+                }
+            });
+            tile.setOnClickListener(v -> open(app));
+            tile.setOnLongClickListener(v -> { showActions(app, v); return true; });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(width, dp(96));
+            lp.setMargins(dp(6), dp(6), dp(6), dp(6));
+            line.addView(tile, lp);
+            bindIcon(tile, app);
+            if (focusedTile == null || pkg.equals(selectedPackage)) focusedTile = tile;
+        }
+    }
+
     private void dismissActions() {
         PopupWindow menu = actionPopup;
         actionPopup = null;
@@ -441,6 +541,10 @@ final class AppLibraryDialog {
     }
 
     private void restoreCardFocus() {
+        if (okOpens && focusedTile != null) {
+            focusedTile.requestFocus();
+            return;
+        }
         if (catalog == null || !popup.isShowing()) return;
         catalog.post(() -> {
             if (catalog == null || !popup.isShowing() || actionPopup != null) return;
@@ -610,15 +714,18 @@ final class AppLibraryDialog {
     private final class Catalog extends RecyclerView.Adapter<Row> {
         @NonNull @Override public Row onCreateViewHolder(@NonNull ViewGroup parent, int type) {
             FrameLayout row = new FrameLayout(activity);
-            RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(dp(132), dp(170));
+            // Fit six complete cards on a TV, keeping labels readable on narrow displays.
+            int width = okOpens ? Math.max(dp(114), (catalogWidth - 2 * (dp(12) + dp(10))) / 6 - 2 * dp(6)) : dp(132);
+            RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(width, tileHeight());
             params.setMargins(dp(6), dp(2), dp(6), dp(2));
             row.setLayoutParams(params);
-            row.setPadding(dp(10), dp(12), dp(10), dp(10));
+            if (okOpens) row.setPadding(dp(8), dp(6), dp(8), dp(6));
+            else row.setPadding(dp(10), dp(12), dp(10), dp(10));
             row.setFocusableInTouchMode(true);
             row.setClickable(true);
             LinearLayout content = new LinearLayout(activity);
             content.setOrientation(LinearLayout.VERTICAL);
-            content.setGravity(Gravity.CENTER_HORIZONTAL);
+            content.setGravity(okOpens ? Gravity.CENTER : Gravity.CENTER_HORIZONTAL);
             row.addView(content, new FrameLayout.LayoutParams(-1, -1));
             ImageView icon = new ImageView(activity);
             icon.setId(R.id.icon);
@@ -628,8 +735,8 @@ final class AppLibraryDialog {
             name.setId(R.id.title);
             name.setGravity(Gravity.CENTER);
             name.setMaxLines(2);
-            LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, dp(44));
-            nameParams.topMargin = dp(10);
+            LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, okOpens ? ViewGroup.LayoutParams.WRAP_CONTENT : dp(44));
+            nameParams.topMargin = dp(okOpens ? 8 : 10);
             content.addView(name, nameParams);
             TextView status = text("", 11, 0xBBFFFFFF);
             status.setId(R.id.status);
@@ -654,7 +761,9 @@ final class AppLibraryDialog {
             boolean home = onHome.test(pkg);
             boolean recent = !selectionMode && LibraryApps.recent(installTimes.getOrDefault(pkg, 0L), catalogTime);
             status.setText(home ? R.string.library_on_home : recent ? R.string.library_recent : R.string.library_add_home);
-            status.setVisibility(home || !okOpens ? View.VISIBLE : View.INVISIBLE);
+            status.setVisibility(okOpens ? View.GONE : View.VISIBLE);
+            if (okOpens) holder.itemView.setContentDescription(home || recent
+                    ? name.getText() + ", " + status.getText() : name.getText());
             holder.itemView.setBackground(surface(home ? 0x1475BBA4 : 0x0CFFFFFF, 18));
             View check = holder.itemView.findViewById(R.id.dot);
             check.getLayoutParams().width = dp(home ? 18 : 8);

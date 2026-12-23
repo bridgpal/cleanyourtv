@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The card outline clips the reflection to the same curve as the artwork. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient android:angle="270" android:startColor="#30FFFFFF"
+                android:centerColor="#00FFFFFF" android:centerY="0.48"
+                android:endColor="#12000000" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:angle="315" android:startColor="#12FFFFFF"
+                android:centerColor="#00FFFFFF" android:endColor="#00000000" />
+        </shape>
+    </item>
+</layer-list>

@@ -1,3 +1,13 @@
+# Chromecast Home
+
+A six-app dock, travel clock, weather and a compact App Library for Google TV. [See the screenshots, build instructions and Chromecast preset](docs/chromecast/README.md).
+
+[![Chromecast Home with the Aurora background](docs/chromecast/aurora.jpg)](docs/chromecast/README.md)
+
+**Privacy** — This fork uses the Internet for IP-based local time and weather. [Read how location is handled](docs/chromecast/README.md#travel-clock-and-privacy). The upstream guide below describes the original CleanYourTV launcher and package. Use the fork instructions above for this build.
+
+---
+
 <p align="center">
   <a href="https://cleanyour.tv"><img src="https://raw.githubusercontent.com/Gathin23/cleanyourtv/main/docs/banner.png" alt="CleanYourTV. Your TV, minus the ads. Strip the bloatware from any Android TV or Google TV over Wi-Fi and replace the ad-filled home screen with a clean launcher that looks like an Apple TV. No root, no cable, nothing uninstalled, and a one-line restore." width="800"></a>
 </p>

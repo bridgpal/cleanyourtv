@@ -29,7 +29,8 @@ final class WallpaperRotation {
                     && (name.endsWith(".jpg") || name.endsWith(".jpeg")
                     || name.endsWith(".png") || name.endsWith(".webp"))) {
                 result.add(entry);
-                if (result.size() == 100) break;
+                // The personal gallery decodes only visible thumbnails, so large collections fit.
+                if (result.size() == 500) break;
             }
         }
         return result;
@@ -42,6 +43,16 @@ final class WallpaperRotation {
 
     /** The on-TV choice (Launcher settings, Wallpaper) that turns the wallpaper off. */
     static final String CHOICE_NONE = "none";
+    static final String BOOT = "random_boot", RETURN = "random_return", BOTH = "random_both";
+
+    static boolean randomChoice(String choice) {
+        return BOOT.equals(choice) || RETURN.equals(choice) || BOTH.equals(choice);
+    }
+
+    static boolean shuffleNow(String choice, boolean newBoot, boolean returning) {
+        if (newBoot) return BOOT.equals(choice) || BOTH.equals(choice);
+        return returning && (RETURN.equals(choice) || BOTH.equals(choice));
+    }
 
     /**
      * What an on-TV wallpaper choice puts on Home in place of the theme's rotation: null when the theme decides
@@ -50,7 +61,12 @@ final class WallpaperRotation {
      */
     static List<File> chosen(List<File> collection, File single, String choice) {
         if (choice == null) return null;
-        if (CHOICE_NONE.equals(choice)) return Collections.emptyList();
+        if (DayNightWallpaper.dunes(choice) || DayNightWallpaper.animated(choice)) return Collections.emptyList();
+        if (randomChoice(choice)) {
+            List<File> pool = new ArrayList<>(collection);
+            if (single != null && find(pool, single.getName()) == null) pool.add(single);
+            return pool;
+        }
         File picked = find(collection, choice);
         if (picked == null && single != null && choice.equals(single.getName())) picked = single;
         return picked == null ? null : Collections.singletonList(picked);

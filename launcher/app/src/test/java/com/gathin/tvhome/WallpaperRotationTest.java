@@ -19,6 +19,24 @@ import org.junit.Test;
 
 public class WallpaperRotationTest {
 
+    @Test public void eventModesRespectBootAndReturnSeparately() {
+        assertTrue(WallpaperRotation.shuffleNow(WallpaperRotation.BOOT, true, false));
+        assertFalse(WallpaperRotation.shuffleNow(WallpaperRotation.BOOT, false, true));
+        assertFalse(WallpaperRotation.shuffleNow(WallpaperRotation.RETURN, true, true));
+        assertTrue(WallpaperRotation.shuffleNow(WallpaperRotation.RETURN, false, true));
+        assertTrue(WallpaperRotation.shuffleNow(WallpaperRotation.BOTH, true, false));
+        assertTrue(WallpaperRotation.shuffleNow(WallpaperRotation.BOTH, false, true));
+        assertFalse(WallpaperRotation.shuffleNow(WallpaperRotation.BOTH, false, false));
+        assertFalse(WallpaperRotation.shuffleNow("fixed.jpg", false, true));
+    }
+
+    @Test public void randomChoiceIncludesOriginalAndCollection() {
+        File original = new File("original.jpg"), other = new File("other.jpg");
+        List<File> pool = WallpaperRotation.chosen(Collections.singletonList(other), original, WallpaperRotation.BOTH);
+        assertEquals(Arrays.asList(other, original), pool);
+        assertEquals(other, WallpaperRotation.pick(pool, original.getName(), new Random()));
+    }
+
     private static File touch(File dir, String name, int bytes) throws IOException {
         File f = new File(dir, name);
         try (FileOutputStream out = new FileOutputStream(f)) {

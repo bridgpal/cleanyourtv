@@ -34,6 +34,51 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     private final boolean singleRow;
     /** dock_band_all: in a single row, the band runs behind every app instead of the dock apps only. */
     private final boolean bandAll;
+    private final boolean sixTileDock;
+    private final WallpaperPlayer wallpaper;
+    private final int shelfAlpha;
+    private final android.graphics.Path contour = new android.graphics.Path();
+
+    private final Paint reflection = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    // The light catches the top lip and the lower edge. Cache the gradients while
+    // focus reshapes either end so the animation only updates the contour.
+    private void prepareGlass(float unit) {
+        if (rect.top == shaderTop && rect.bottom == shaderBottom) return;
+        shaderTop = rect.top;
+        shaderBottom = rect.bottom;
+        reflection.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
+                new int[]{0x24FFFFFF, 0x14EDF4FF, 0x0ADFE9FF, 0x06FFFFFF, 0x0FD6E4FF},
+                new float[]{0, .09f, .42f, .85f, 1}, Shader.TileMode.CLAMP));
+        edge.setStrokeWidth(1.6f * unit);
+        edge.setAlpha(255); // The shader supplies the rim opacity.
+        edge.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
+                new int[]{0x42FFFFFF, 0x20FFFFFF, 0x0EFFFFFF, 0x10FFFFFF, 0x21FFFFFF},
+                new float[]{0, .12f, .52f, .87f, 1}, Shader.TileMode.CLAMP));
+    }
+
+    // Measured against the tvOS 27 normal and selected ends. A longer tangent
+    // eases the straight edge into each corner instead of drawing a circular arc.
+    private void drawShelf(Canvas canvas, View parent, float leftRadius, float rightRadius) {
+        float l = rect.left, t = rect.top, r = rect.right, b = rect.bottom;
+        float a = leftRadius, z = rightRadius;
+        float i = a * .38f, k = z * .38f;
+        contour.rewind();
+        contour.moveTo(l + a, t);
+        contour.lineTo(r - z, t);
+        contour.cubicTo(r - k, t, r, t + k, r, t + z);
+        contour.lineTo(r, b - z);
+        contour.cubicTo(r, b - k, r - k, b, r - z, b);
+        contour.lineTo(l + a, b);
+        contour.cubicTo(l + i, b, l, b - i, l, b - a);
+        contour.lineTo(l, t + a);
+        contour.cubicTo(l, t + i, l + i, t, l + a, t);
+        contour.close();
+        wallpaper.drawDockBackdrop(canvas, parent, rect, contour);
+        canvas.drawPath(contour, band);
+        canvas.drawPath(contour, reflection);
+        canvas.drawPath(contour, edge);
+    }
 
     /**
      * @param translucent the cinematic shelf's band: the artwork and the glow show through it.
@@ -46,7 +91,9 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
      * @param bandAll     with singleRow, the band runs behind every app in the row (dock_band_all).
      */
     DockDecoration(int dockSize, float density, boolean translucent, boolean names, int opacity, boolean lightGlass,
-                   boolean evenPadding, boolean bandVisible, boolean singleRow, boolean bandAll) {
+                   boolean evenPadding, boolean bandVisible, boolean singleRow, boolean bandAll, boolean sixTileDock, WallpaperPlayer wallpaper) {
+        this.wallpaper = wallpaper;
+        this.sixTileDock = sixTileDock;
         this.dockSize = dockSize;
         this.singleRow = singleRow;
         this.bandAll = singleRow && bandAll;
@@ -56,6 +103,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         this.evenPadding = evenPadding;
         this.bandVisible = bandVisible;
         band.setColor(translucent ? 0x8C121014 : (Math.round(opacity * 2.55f) << 24) | 0x141416);
+        shelfAlpha = band.getAlpha();
         edge.setStyle(Paint.Style.STROKE);
         edge.setStrokeWidth(density);
         edge.setColor(lightGlass ? 0x38FFFFFF : translucent ? 0x26FFFFFF : 0x1FFFFFFF);
@@ -89,6 +137,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
         if (!bandVisible) return;
         boolean any = false;
+        float leftZoom = 0, rightZoom = 0;
         int cardWidth = 0;
         for (int i = 0; i < parent.getChildCount(); i++) {
             View child = parent.getChildAt(i);
@@ -102,6 +151,11 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
             float r = l + card.getWidth();
             float b = t + card.getHeight();
             cardWidth = card.getWidth();
+            if (sixTileDock) {
+                float zoom = Math.max(0f, Math.min(1f, (card.getScaleX() - 1) / (SixTileDock.ZOOM - 1)));
+                if (!any || l < rect.left) leftZoom = zoom;
+                if (!any || r > rect.right) rightZoom = zoom;
+            }
             if (!any) {
                 rect.set(l, t, r, b);
                 any = true;
@@ -119,7 +173,13 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         float sidePad = 22 * density;
         float side = Math.max(0f, Math.min(sidePad, Math.min(rect.left, parent.getWidth() - rect.right) - density));
         float radius = AppAdapter.cornerRadius(cardWidth, density);
-        if (evenPadding) {
+        if (sixTileDock) {
+            float unit = parent.getWidth() / 1920f;
+            // At 1080p the edge inset moves from 52 to 40 px on the selected side only.
+            rect.inset(-38 * unit, -39 * unit);
+            rect.left -= 12 * unit * leftZoom;
+            rect.right += 12 * unit * rightZoom;
+        } else if (evenPadding) {
             // The same padding on all four sides, so the band's corners are concentric with the tiles' everywhere.
             int inner = parent.getWidth() - parent.getPaddingLeft() - parent.getPaddingRight();
             // A single row's tiles can run off the screen, so only its top limits the padding; its ends are clamped below.
@@ -139,12 +199,21 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
             rect.right = Math.min(rect.right, parent.getWidth() - density);
         }
         rect.bottom += namesRoom;
-        if (lightGlass && (rect.top != shaderTop || rect.bottom != shaderBottom)) {
+        if (lightGlass && !sixTileDock && (rect.top != shaderTop || rect.bottom != shaderBottom)) {
             // The pills' glass (pill_bg: white, 18% fading to 8%), a little fainter over this much larger area.
             band.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, 0x24FFFFFF, 0x0DFFFFFF,
                     Shader.TileMode.CLAMP));
             shaderTop = rect.top;
             shaderBottom = rect.bottom;
+        }
+        if (sixTileDock) {
+            float unit = parent.getWidth() / 1920f;
+            boolean light = wallpaper.lightDock();
+            band.setColor(light ? 0x00F5F7FC : 0x000B0C12);
+            band.setAlpha(Math.round(shelfAlpha * (light ? .48f : .82f)));
+            prepareGlass(unit);
+            drawShelf(c, parent, (77 - 11 * leftZoom) * unit, (77 - 11 * rightZoom) * unit);
+            return;
         }
         c.drawRoundRect(rect, radius, radius, band);
         c.drawRoundRect(rect, radius, radius, edge);

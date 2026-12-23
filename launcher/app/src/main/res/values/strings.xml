@@ -57,6 +57,14 @@
     <string name="dock_opacity_label">Dock band opacity</string>
     <string name="wallpaper_label">Wallpaper</string>
     <string name="wallpaper_state">Wallpaper: %1$s</string>
+    <string name="fixed_wallpaper" translatable="false">Fixed picture</string>
+    <string name="liquid_aurora" translatable="false">Animated wallpaper</string>
+    <string name="random_wallpaper" translatable="false">Shuffle</string>
+    <string name="system_settings_label" translatable="false">System settings</string>
+    <string name="dunes_label" translatable="false">Default theme</string>
+    <string name="random_boot" translatable="false">Boot</string>
+    <string name="random_return" translatable="false">Return to Home</string>
+    <string name="random_both" translatable="false">Both</string>
     <string name="wallpaper_none">None</string>
     <string name="wallpaper_applied">Wallpaper changed</string>
     <string name="wallpaper_theme_default">Theme default</string>
