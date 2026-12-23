@@ -19,9 +19,15 @@ The App Library shows what’s left after the dock. Streaming apps come first. B
 
 ![App Library showing five streaming apps and six utilities](docs/chromecast/library.jpg)
 
-## Latest update · Choose one scene or both
+## Wallpaper picker
 
-Under **Gear → Wallpaper**, pick either scene to keep it all day. Choose **Both** to switch at 6 AM and 5 PM in the detected local time zone.
+I added a sidebar picker with thumbnail previews so I can change the background with the remote. Aurora now drifts 40% faster. Liquid keeps its original pace.
+
+1. On Home, select the **gear** and choose **Wallpaper**.
+2. Use **Up** and **Down** to browse modes. Press **Right** or **OK** to move into the choices.
+3. Highlight a scene or picture and press **OK** to apply it. **Back** returns to the sidebar without changing your selection.
+
+For **Default theme** or **Animated wallpaper**, choose one scene to keep it all day. **Both** switches to the daytime scene at 6 AM and the evening scene at 5 PM in the detected local time zone.
 
 | Default theme | Animated wallpaper |
 | --- | --- |
@@ -29,7 +35,19 @@ Under **Gear → Wallpaper**, pick either scene to keep it all day. Choose **Bot
 | Dusk Dunes by day, Graphite Dunes by night | Liquid by day, Aurora by night |
 | ![Dusk Dunes on Home](docs/chromecast/dunes.jpg) | ![Liquid on Home](docs/chromecast/liquid.jpg) |
 
-The launcher draws all four scenes in code. **Pictures** shows thumbnails without filenames. **Shuffle** can change the picture on boot, when returning from an app, or both. Bring your own photos and illustrations. My wallpaper folder is excluded.
+### Add your own pictures
+
+The four built-in scenes work without any files. My personal wallpaper folder is excluded. To add a photo or illustration, connect one authorized TV over ADB, replace the example path with your image and run these commands on your computer.
+
+```sh
+folder=/sdcard/Android/data/com.gathin.tvhome.personal/files/wallpapers
+adb shell mkdir -p "$folder"
+adb push "/path/to/landscape.jpg" "$folder/"
+```
+
+Reopen **Gear → Wallpaper → Pictures** to browse thumbnails. The picker reads up to 500 JPG, JPEG, PNG or WebP files directly in that folder, up to 10 MiB each. It skips subfolders.
+
+Under **Shuffle**, choose to change pictures on boot, when returning from another app, or both. Select **Off · Keep current picture** to stop shuffling.
 
 ## Running this fork
 

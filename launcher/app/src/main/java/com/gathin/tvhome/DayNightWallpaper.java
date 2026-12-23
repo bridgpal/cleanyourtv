@@ -50,7 +50,7 @@ final class DayNightWallpaper {
     }
 
     void draw(boolean night, double seconds) {
-        if (night) aurora(seconds * .58);
+        if (night) aurora(seconds * .812);
         else liquid(seconds * .52);
     }
 
