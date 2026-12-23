@@ -71,7 +71,7 @@ final class WallpaperGallery extends Dialog {
         side.setOrientation(LinearLayout.VERTICAL);
         side.setPadding(dp(14), dp(22), dp(14), dp(22));
         side.setBackgroundColor(0xff292735);
-        side.addView(label(getContext().getString(R.string.wallpaper_label),24), -1, dp(60));
+        side.addView(label(getContext().getString(R.string.appearance_label),24), -1, dp(60));
         content = new LinearLayout(owner);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(24),dp(22),dp(24),dp(18));
@@ -114,7 +114,7 @@ final class WallpaperGallery extends Dialog {
             side.addView(tab,slot);
         }
         side.addView(new View(owner), new LinearLayout.LayoutParams(-1,0,1));
-        side.addView(label("Current",14));
+        side.addView(label("Current wallpaper",14));
         side.addView(label(names[active],17));
         setContentView(panel);
         setOnDismissListener(d -> decoder.shutdownNow());
@@ -122,7 +122,7 @@ final class WallpaperGallery extends Dialog {
     }
 
     private final String[] names = {"Default theme","Animated wallpaper","Pictures","Shuffle"};
-    private final TextView[] tabs = new TextView[4];
+    private final TextView[] tabs = new TextView[names.length];
     private final LinearLayout content;
     private final Consumer<String> apply;
     private final String choice, fixed;
@@ -143,6 +143,11 @@ final class WallpaperGallery extends Dialog {
         if (page >= 0 && e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
             int key = e.getKeyCode();
             if (tabs[page].hasFocus()) {
+                if (key == android.view.KeyEvent.KEYCODE_DPAD_UP || key == android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
+                    int next = page + (key == android.view.KeyEvent.KEYCODE_DPAD_UP ? -1 : 1);
+                    if (next >= 0 && next < tabs.length) tabs[next].requestFocus();
+                    return true;
+                }
                 if (key == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) { enter(); return true; }
                 if (key == android.view.KeyEvent.KEYCODE_DPAD_LEFT) return true;
             } else if (key == android.view.KeyEvent.KEYCODE_BACK || key == android.view.KeyEvent.KEYCODE_DPAD_LEFT

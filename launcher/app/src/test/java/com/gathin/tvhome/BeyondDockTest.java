@@ -9,6 +9,10 @@ public class BeyondDockTest {
         assertTrue(BeyondDock.rank("other", true) < BeyondDock.rank(BeyondDock.PORTAL, false));
     }
 
+    @Test public void rokuStreamsEvenWithoutVideoCategory() {
+        assertTrue(BeyondDock.rank("com.roku.web.trc", false) < 100);
+    }
+
     @Test public void browserLeadsUtilitiesEvenWithMediaClassification() {
         assertTrue(BeyondDock.rank(BeyondDock.PORTAL, true) < BeyondDock.rank("com.android.vending", false));
         assertTrue(BeyondDock.rank("com.android.tv.settings", false) < BeyondDock.rank("other", false));

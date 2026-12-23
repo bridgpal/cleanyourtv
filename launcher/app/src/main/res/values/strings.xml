@@ -59,6 +59,8 @@
     <string name="rows_below_dock_label">Rows below dock</string>
     <string name="dock_opacity_label">Dock band opacity</string>
     <string name="wallpaper_label">Wallpaper</string>
+    <string name="appearance_label">Appearance</string>
+    <string name="fireplace_video">Play fireplace on YouTube</string>
     <string name="wallpaper_state">Wallpaper: %1$s</string>
     <string name="fixed_wallpaper" translatable="false">Fixed picture</string>
     <string name="liquid_aurora" translatable="false">Animated wallpaper</string>

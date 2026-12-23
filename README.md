@@ -6,11 +6,11 @@ My personal fork of [CleanYourTV](https://github.com/Gathin23/cleanyourtv), base
 
 ![Animated Aurora moving above the mountains and six-app dock on my Chromecast](docs/chromecast/aurora.webp)
 
-*Recorded on the Chromecast. The README preview loops at 20 fps. [View a still image](docs/chromecast/aurora.jpg).*
+*Recorded on the Chromecast. The README preview loops at 20 fps. [See the updated home screen with the fireplace shortcut](docs/chromecast/aurora.jpg).*
 
 ## First launch
 
-A fresh install opens on **Aurora** with [my six-app preset](docs/chromecast/preset.json) already built in. The gear keeps Wallpaper, System settings and dock editing handy. Launcher Settings stays [available for advanced changes](docs/chromecast/README.md#customize-the-setup) without taking up a menu slot.
+A fresh install opens on **Aurora** with [my six-app preset](docs/chromecast/preset.json) already built in. The gear keeps Appearance, System settings and dock editing handy. Launcher Settings stays [available for advanced changes](docs/chromecast/README.md#customize-the-setup) without taking up a menu slot.
 
 ## What I changed
 
@@ -22,7 +22,7 @@ Apple TV, YouTube, Prime Video, Hulu, Max and Tubi stay in one row. The glass ti
 
 ### Projectivy Icon Pack
 
-I use the original-color logos from [SicMundus86’s Projectivy Icon Pack 1.1.9](https://github.com/SicMundus86/ProjectivyIconPack/releases) across the dock and App Library. This repo includes an [importer](docs/chromecast/import_logos.py) and [checksums for 17 logos](docs/chromecast/logos.json). The artwork comes from a separate download. [Follow the import instructions](docs/chromecast/README.md#optional-logo-artwork) to match the screenshots, or keep the apps’ own artwork.
+I use the original-color logos from [SicMundus86’s Projectivy Icon Pack 1.1.9](https://github.com/SicMundus86/ProjectivyIconPack/releases) across the dock and App Library. This repo includes an [importer](docs/chromecast/import_logos.py) and [checksums for 18 logos](docs/chromecast/logos.json). The artwork comes from a separate download. [Follow the import instructions](docs/chromecast/README.md#optional-logo-artwork) to match the screenshots, or keep the apps’ own artwork.
 
 ### Rust wallpapers
 
@@ -32,21 +32,22 @@ On my Chromecast at 1080p, both wallpapers reached about 60 fps in short samples
 
 ### Travel and controls
 
+- **Fireplace.** The flame next to Wi-Fi opens [my fireplace video of choice](https://www.youtube.com/watch?v=2wYtJwDkKIk) directly in YouTube for Android TV.
 - **Hotel Wi-Fi.** Hold OK on the Wi-Fi icon to [open the captive portal or manage Google Cast](docs/chromecast/README.md#hotel-wi-fi). A short press still opens the usual network shortcut.
 - **Travel clock and weather.** The launcher shows the local time, date, temperature and conditions without changing the Chromecast’s system time zone.
-- **Home button.** With the Home button service enabled, a tap opens this launcher and a hold requests the Google TV dashboard. The stock redirect stays available as a fallback. A short or long press on the gear opens the same menu, with Wallpaper first.
+- **Home button.** With the Home button service enabled, a tap opens this launcher and a hold requests the Google TV dashboard. The stock redirect stays available as a fallback. A short or long press on the gear opens the same menu, with Appearance first.
 
 ## Beyond the Dock
 
-The App Library shows what’s left after the dock. Streaming apps come first. BrowseHere leads Utilities so I can sign in to hotel Wi-Fi. OK opens the app, and holding OK brings up options. [Pipes TV](https://github.com/TheWombRaider/pipes-tv) stays available as my screensaver without taking up a tile.
+The App Library shows what’s left after the dock. Streaming apps come first, including The Roku Channel. New installs get a **New** badge for seven days. A chevron beside the row title shows when more apps are offscreen. BrowseHere leads Utilities so I can sign in to hotel Wi-Fi. OK opens the app, and holding OK brings up options. [Pipes TV](https://github.com/TheWombRaider/pipes-tv) stays available as my screensaver without taking up a tile.
 
-![App Library showing five streaming apps and six utilities](docs/chromecast/library.jpg)
+![App Library with The Roku Channel marked New in Streaming](docs/chromecast/library.jpg)
 
 ## Wallpaper picker
 
 I added a sidebar picker with thumbnail previews so I can change the background with the remote. Aurora now drifts 40% faster. Liquid keeps its original pace.
 
-1. On Home, select the **gear** and choose **Wallpaper**.
+1. On Home, select the **gear** and choose **Appearance**.
 2. Use **Up** and **Down** to browse modes. Press **Right** or **OK** to move into the choices.
 3. Highlight a scene or picture and press **OK** to apply it. **Back** returns to the sidebar without changing your selection.
 
@@ -68,7 +69,7 @@ adb shell mkdir -p "$folder"
 adb push "/path/to/landscape.jpg" "$folder/"
 ```
 
-Reopen **Gear → Wallpaper → Pictures** to browse thumbnails. The picker reads up to 500 JPG, JPEG, PNG or WebP files directly in that folder, up to 10 MiB each. It skips subfolders.
+Reopen **Gear → Appearance → Pictures** to browse thumbnails. The picker reads up to 500 JPG, JPEG, PNG or WebP files directly in that folder, up to 10 MiB each. It skips subfolders.
 
 Under **Shuffle**, choose to change pictures on boot, when returning from another app, or both. Select **Off · Keep current picture** to stop shuffling.
 

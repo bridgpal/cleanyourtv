@@ -502,6 +502,15 @@ final class AppLibraryDialog {
         LinearLayout line = new LinearLayout(activity);
         scroll.addView(line);
         panel.addView(scroll, -1, dp(108));
+        if (end - start > columns) {
+            Runnable update = () -> {
+                String left = scroll.canScrollHorizontally(-1) ? "‹  " : "";
+                String right = scroll.canScrollHorizontally(1) ? "  ›" : "";
+                heading.setText(left + title + right);
+            };
+            scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> update.run());
+            scroll.post(update);
+        }
         int width = Math.max(dp(110), (catalogWidth - dp(36)) / columns - dp(12));
         for (int i = start; i < end; i++) {
             ResolveInfo app = apps.get(i);
@@ -528,7 +537,22 @@ final class AppLibraryDialog {
             tile.setOnLongClickListener(v -> { showActions(app, v); return true; });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(width, dp(96));
             lp.setMargins(dp(6), dp(6), dp(6), dp(6));
-            line.addView(tile, lp);
+            if (LibraryApps.recent(installTimes.getOrDefault(pkg, 0L), catalogTime)) {
+                FrameLayout frame = new FrameLayout(activity);
+                frame.addView(tile, -1, -1);
+                TextView badge = text(activity.getString(R.string.card_state_new), 11, 0xFF152034);
+                badge.setBackground(surface(0xFFE1ECFF, 8));
+                badge.setPadding(dp(6), dp(1), dp(6), dp(1));
+                badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                tile.setContentDescription(name + ", " + badge.getText());
+                FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+                corner.topMargin = dp(4);
+                corner.setMarginEnd(dp(5));
+                frame.addView(badge, corner);
+                line.addView(frame, lp);
+            } else {
+                line.addView(tile, lp);
+            }
             bindIcon(tile, app);
             if (focusedTile == null || pkg.equals(selectedPackage)) focusedTile = tile;
         }

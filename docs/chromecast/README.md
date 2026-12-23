@@ -8,13 +8,13 @@ This fork builds `com.gathin.tvhome.personal` on top of [CleanYourTV](https://gi
 
 The [Chromecast preset](preset.json) pins Apple TV, YouTube, Prime Video, Hulu, Max and Tubi. The dock has no second row. New installs stay in the library. The focused tile grows in place, and the dock and header adapt to the background.
 
-Open the grid icon for **Beyond the Dock**. Streaming and Utilities omit dock apps and the Pipes screensaver. Press OK to open an app or hold OK for options. BrowseHere comes first in Utilities for hotel Wi-Fi sign-in.
+Open the grid icon for **Beyond the Dock**. Streaming and Utilities omit dock apps and the Pipes screensaver. Press OK to open an app or hold OK for options. New installs show a New badge for seven days. A chevron beside a shelf title points toward more apps. BrowseHere comes first in Utilities for hotel Wi-Fi sign-in.
 
 ![App Library with streaming apps and utilities](library.jpg)
 
 ## Wallpaper
 
-Press or hold the gear and choose **Wallpaper**. Choose a single scene to keep it all day. **Both** switches to the first scene at 6 AM and the second at 5 PM using the launcher's local time.
+Press or hold the gear and choose **Appearance**. Choose a single scene to keep it all day. **Both** switches to the first scene at 6 AM and the second at 5 PM using the launcher's local time.
 
 | Default theme | Animated wallpaper |
 | --- | --- |
@@ -22,6 +22,10 @@ Press or hold the gear and choose **Wallpaper**. Choose a single scene to keep i
 | ![Dusk Dunes on Home](dunes.jpg) | ![Liquid on Home](liquid.jpg) |
 
 All four scenes are drawn in code. Pictures and Shuffle can use personal images placed in the app's `files/wallpapers/` directory. Shuffle can run on boot, on return from another app, or both. No personal image collection is included.
+
+## Fireplace
+
+Press the flame to the left of Wi-Fi to open the [fireplace video](https://www.youtube.com/watch?v=2wYtJwDkKIk) in YouTube for Android TV.
 
 ## Hotel Wi-Fi
 
@@ -78,7 +82,7 @@ A clean install starts with **Aurora** all day, six dock slots, 50% dock opacity
 
 ### Customize the setup
 
-The gear keeps Wallpaper, System settings and dock editing available. Launcher Settings is hidden from the gear and quick settings menus. For one-time access, an agent or developer can open the panel directly on an authorized device.
+The gear keeps Appearance, System settings and dock editing available. Launcher Settings is hidden from the gear and quick settings menus. For one-time access, an agent or developer can open the panel directly on an authorized device.
 
 ```sh
 adb shell am start -a com.gathin.tvhome.action.LAUNCHER_SETTINGS -n com.gathin.tvhome.personal/com.gathin.tvhome.MainActivity
@@ -88,7 +92,7 @@ To restore the menu entry, set `"launcher_settings_button": true` in the active 
 
 ### Optional logo artwork
 
-The launcher falls back to each app's artwork. To reproduce the screenshots, download [SicMundus86's Projectivy Icon Pack 1.1.9](https://github.com/SicMundus86/ProjectivyIconPack/releases). Run the [importer](import_logos.py) with the local APK and a new output directory. It checks the [17 image hashes](logos.json) before writing any files. The APK stays on your computer.
+The launcher falls back to each app's artwork. To reproduce the screenshots, download [SicMundus86's Projectivy Icon Pack 1.1.9](https://github.com/SicMundus86/ProjectivyIconPack/releases). Run the [importer](import_logos.py) with the local APK and a new output directory. It checks the [18 image hashes](logos.json) before writing any files. The APK stays on your computer.
 
 ```sh
 files=/sdcard/Android/data/com.gathin.tvhome.personal/files

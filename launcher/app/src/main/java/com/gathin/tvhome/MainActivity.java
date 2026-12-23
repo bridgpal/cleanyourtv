@@ -899,6 +899,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
         btnLibraryTop.setVisibility(cfg.libraryButton && cfg.appLibrary ? View.VISIBLE : View.GONE);
         addTopBarApps(cfg.topBarApps, cfg.launchActions);
+        if (sixTileDock && cfg.showNetworkPill) {
+            ViewGroup bar = findViewById(R.id.topButtons);
+            TextView fire = (TextView) getLayoutInflater().inflate(R.layout.top_app_button, bar, false);
+            fire.setId(View.generateViewId());
+            fire.setContentDescription(getString(R.string.fireplace_video));
+            fire.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_fireplace, 0, 0, 0);
+            fire.setOnClickListener(v -> open(new Intent(Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://www.youtube.com/watch?v=2wYtJwDkKIk"))
+                    .setPackage("com.google.android.youtube.tv")));
+            bar.addView(fire, bar.indexOfChild(btnWifi) + (getResources().getBoolean(R.bool.rtl_menu_bar) ? 1 : 0));
+            topAppButtons.add(fire);
+            fireplace = fire;
+        }
         iconOnlyButtons = cfg.iconOnlyButtons;
         topMenu = cfg.topMenu;
         wifiIconOnly = iconOnlyButtons && cfg.wifiLabelWidth <= 0;
@@ -3167,6 +3180,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private ColorStateList wifiNoInternetTint, wifiOfflineTint;
     /** The app library button in the top bar (library_button). */
     private View btnLibraryTop;
+    private TextView fireplace;
     /** The open library came from that button: closing it returns there instead of scrolling to the grid's end. */
     private boolean libraryFromTopBar;
     /** The open library came from the VPN pill (vpn_pill, no VPN app): closing it returns there while the pill still shows. */
@@ -3183,8 +3197,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         int inverse = tone.controls ? Color.WHITE : 0xFF121620;
         int[] focus = {android.R.attr.state_focused};
         ColorStateList icons = new ColorStateList(new int[][]{focus, new int[0]}, new int[]{inverse, ink});
-        for (int id : new int[]{R.id.btnWifi, R.id.btnLibraryTop, R.id.btnSettings}) {
-            TextView button = findViewById(id);
+        for (TextView button : new TextView[]{fireplace, btnWifi, findViewById(R.id.btnLibraryTop),
+                findViewById(R.id.btnSettings)}) {
+            if (button == null) continue;
             android.graphics.drawable.StateListDrawable bg = new android.graphics.drawable.StateListDrawable();
             bg.addState(focus, headerPill(ink, Color.TRANSPARENT));
             bg.addState(new int[0], headerPill(tone.controls ? 0xA8FFFFFF : 0x8A101822,
@@ -3908,7 +3923,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (200 * density));
-        addSettingsMenuRow(rows, popup, R.string.wallpaper_label,
+        addSettingsMenuRow(rows, popup, R.string.appearance_label,
                 () -> WallpaperGallery.open(this, this::recreate));
         addSettingsMenuRow(rows, popup, R.string.system_settings_label,
                 () -> open(systemIntent(Settings.ACTION_SETTINGS)));
