@@ -1,4 +1,4 @@
-# Bridgpal’s Chromecast Home
+# Chromecast Home
 
 My personal fork of [CleanYourTV](https://github.com/Gathin23/cleanyourtv), based on version 3.8. I travel with a Chromecast and wanted the same six apps, a clock that follows me, and a home screen that stays quiet between trips.
 
