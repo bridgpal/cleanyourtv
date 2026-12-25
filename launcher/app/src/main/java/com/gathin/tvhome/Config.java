@@ -741,11 +741,6 @@ final class Config {
                 : string(json, "wallpaper_order", WallpaperRotation.ORDER_SHUFFLE);
         // An unknown order must not silently change how an existing collection rotates.
         if (!WallpaperRotation.validOrder(wallpaperOrder)) wallpaperOrder = WallpaperRotation.ORDER_SHUFFLE;
-        List<File> wallpapers = new ArrayList<>();
-        if (rotationMinutes > 0 && dir != null && wallpaperEnabled) {
-            wallpapers.addAll(WallpaperRotation.images(new File(dir, "wallpapers")));
-        }
-        if (wallpapers.isEmpty() && wallpaper != null) wallpapers.add(wallpaper);
         // An on-TV wallpaper pick overrides the theme: a filename from the wallpapers/
         // collection, or "none". Unset means the theme decides (off by default).
         String wallpaperChoice = choices.getString(WALLPAPER_CHOICE_KEY, null);
@@ -757,13 +752,16 @@ final class Config {
             wallpaperChoice = DayNightWallpaper.fixedChoice(wallpaperChoice, hour);
             choices.edit().putString(WALLPAPER_CHOICE_KEY, wallpaperChoice).apply();
         }
-        List<File> chosen = WallpaperRotation.chosen(dir == null ? Collections.emptyList()
-                : WallpaperRotation.images(new File(dir, "wallpapers")), wallpaper, wallpaperChoice);
-        if (chosen != null) {
-            wallpapers.clear();
-            wallpapers.addAll(chosen);
-            wallpaper = chosen.isEmpty() ? null : chosen.get(0);
-            wallpaperEnabled = !chosen.isEmpty();
+        boolean rotate = rotationMinutes > 0 && wallpaperEnabled;
+        List<File> collection = WallpaperRotation.collection(dir, wallpaperChoice, rotate);
+        List<File> wallpapers = WallpaperRotation.chosen(collection, wallpaper, wallpaperChoice);
+        if (wallpapers != null) {
+            wallpaperEnabled = !wallpapers.isEmpty();
+            wallpaper = wallpaperEnabled ? wallpapers.get(0) : null;
+        } else if (rotate && !collection.isEmpty()) {
+            wallpapers = collection;
+        } else {
+            wallpapers = wallpaper == null ? Collections.emptyList() : Collections.singletonList(wallpaper);
         }
         // A festive skin comes only from a theme; config.xml has no festival. seasonal_skin names one the same way
         // but launchers before it ignore the key, so a theme can carry it without older ones showing the diya skin.

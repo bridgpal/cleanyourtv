@@ -37,11 +37,15 @@ final class TravelHeader {
     private long next;
     private int generation;
     private static final long MINUTE = 60_000L;
+    private static final long FRESH = 30 * MINUTE;
+    private final int boot;
 
     TravelHeader(Activity activity, Consumer<ZoneId> zoneChanged) {
         this.zoneChanged = zoneChanged;
         connectivity = activity.getSystemService(ConnectivityManager.class);
         prefs = activity.getSharedPreferences("travel", 0);
+        boot = android.provider.Settings.Global.getInt(activity.getContentResolver(),
+                android.provider.Settings.Global.BOOT_COUNT, -1);
         clocks = new TextClock[]{activity.findViewById(R.id.clock),
                 activity.findViewById(R.id.ampm), activity.findViewById(R.id.date)};
         weather = activity.findViewById(R.id.travelWeather);
@@ -63,6 +67,10 @@ final class TravelHeader {
         zoneChanged.accept(zone);
     }
 
+    static boolean fresh(int boot, int savedBoot, long network, long savedNetwork, long now, long until) {
+        return boot >= 0 && boot == savedBoot && network == savedNetwork && until > now;
+    }
+
     void refresh() {
         if (!active) return;
         main.removeCallbacks(refreshTask);
@@ -72,6 +80,15 @@ final class TravelHeader {
             generation++;
             next = 0;
             weather.setVisibility(View.GONE);
+            // Network handles can be reused after a reboot. Cache only the displayed
+            // conditions, never the response body, public IP or coordinates.
+            long until = prefs.getLong("until", 0);
+            if (current != null && fresh(boot, prefs.getInt("boot", -1), current.getNetworkHandle(),
+                    prefs.getLong("network", 0), SystemClock.elapsedRealtime(), until)) {
+                next = until;
+                weather.setText(prefs.getString("conditions", ""));
+                weather.setVisibility(View.VISIBLE);
+            }
         }
         if (current == null) return;
         long wait = next - SystemClock.elapsedRealtime();
@@ -106,10 +123,13 @@ final class TravelHeader {
         }
         String result = line;
         main.post(() -> {
-            if (request != generation) return;
+            if (request != generation || !source.equals(connectivity.getActiveNetwork())) return;
             weather.setText(result);
             weather.setVisibility(result.isEmpty() ? View.GONE : View.VISIBLE);
-            next = SystemClock.elapsedRealtime() + (result.isEmpty() ? 2 : 30) * MINUTE;
+            next = SystemClock.elapsedRealtime() + (result.isEmpty() ? 2 * MINUTE : FRESH);
+            if (!result.isEmpty()) prefs.edit().putString("conditions", result)
+                    .putInt("boot", boot).putLong("network", source.getNetworkHandle())
+                    .putLong("until", next).apply();
             refresh();
         });
     }

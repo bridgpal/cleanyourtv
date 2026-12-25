@@ -30,15 +30,13 @@ final class WallpaperGallery extends Dialog {
     private final ExecutorService decoder = Executors.newSingleThreadExecutor();
     private final float density;
     private final GridView grid;
-    private final int initial;
+    private int initial = -1;
+    private List<File> images;
+    private String fixed;
 
     static void open(Activity owner, Runnable onApplied) {
-        File dir = Config.dir(owner);
-        List<File> images = WallpaperRotation.images(dir == null ? null : new File(dir, "wallpapers"));
-        File single = dir == null ? null : new File(dir, Config.WALLPAPER_NAME);
-        if (single != null && single.isFile()) images.add(0, single);
         android.content.SharedPreferences choices = owner.getSharedPreferences(Config.SETTINGS_NAME, 0);
-        new WallpaperGallery(owner, images, choices.getString(Config.WALLPAPER_CHOICE_KEY, null), name -> {
+        new WallpaperGallery(owner, choices.getString(Config.WALLPAPER_CHOICE_KEY, null), name -> {
             choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, name).apply();
             android.widget.Toast.makeText(owner, R.string.wallpaper_applied,
                     android.widget.Toast.LENGTH_SHORT).show();
@@ -46,7 +44,7 @@ final class WallpaperGallery extends Dialog {
         }).show();
     }
 
-    private WallpaperGallery(Activity owner, List<File> images, String choice, Consumer<String> apply) {
+    private WallpaperGallery(Activity owner, String choice, Consumer<String> apply) {
         super(owner, android.R.style.Theme_Material_NoActionBar);
         setOwnerActivity(owner);
         density = owner.getResources().getDisplayMetrics().density;
@@ -57,13 +55,6 @@ final class WallpaperGallery extends Dialog {
         this.apply = apply;
         this.choice = choice;
         boolean random = WallpaperRotation.randomChoice(choice);
-        String current = random || choice == null ? owner.getSharedPreferences("wallpaper_rotation", 0)
-                .getString("image", null) : choice;
-        int selected = -1;
-        for (int i = 0; i < images.size(); i++) {
-            if (images.get(i).getName().equals(current)) selected = i;
-        }
-        initial = selected;
         active = DayNightWallpaper.dunes(choice) ? 0 : DayNightWallpaper.animated(choice)
                 ? 1 : random ? 3 : 2;
         LinearLayout panel = new LinearLayout(owner);
@@ -84,19 +75,6 @@ final class WallpaperGallery extends Dialog {
         grid.setDrawSelectorOnTop(true);
         grid.setSelector(focusRing());
         grid.setVerticalScrollBarEnabled(false);
-        grid.setAdapter(new BaseAdapter() {
-            public int getCount() { return images.size(); }
-            public File getItem(int i) { return images.get(i); }
-            public long getItemId(int i) { return i; }
-            public View getView(int i, View recycled, ViewGroup parent) {
-                Tile tile = recycled == null ? new Tile() : (Tile) recycled;
-                tile.bind(getItem(i), i == initial);
-                return tile;
-            }
-        });
-        grid.setOnItemClickListener((parent, view, i, id) -> save(images.get(i).getName()));
-        grid.setOnItemLongClickListener((parent, view, i, id) -> tabs[2].requestFocus());
-        fixed = initial >= 0 ? current : images.isEmpty() ? null : images.get(0).getName();
         int[] icons = {R.drawable.dunes_mode, R.drawable.motion_mode, R.drawable.pictures_mode, R.drawable.shuffle_mode};
         for (int i=0; i<tabs.length; i++) {
             int index = i;
@@ -125,7 +103,7 @@ final class WallpaperGallery extends Dialog {
     private final TextView[] tabs = new TextView[names.length];
     private final LinearLayout content;
     private final Consumer<String> apply;
-    private final String choice, fixed;
+    private final String choice;
     private final int active;
     private int page = -1;
     private View target;
@@ -188,9 +166,34 @@ final class WallpaperGallery extends Dialog {
         return option;
     }
 
+    private void loadPhotos() {
+        File dir = Config.dir(getContext());
+        images = WallpaperRotation.images(dir == null ? null : new File(dir, "wallpapers"));
+        File single = dir == null ? null : new File(dir, Config.WALLPAPER_NAME);
+        if (single != null && single.isFile()) images.add(0, single);
+        String current = choice == null || WallpaperRotation.randomChoice(choice)
+                ? getContext().getSharedPreferences("wallpaper_rotation", 0).getString("image", null) : choice;
+        for (int i = 0; i < images.size(); i++)
+            if (images.get(i).getName().equals(current)) initial = i;
+        grid.setAdapter(new BaseAdapter() {
+            public int getCount() { return images.size(); }
+            public File getItem(int i) { return images.get(i); }
+            public long getItemId(int i) { return i; }
+            public View getView(int i, View recycled, ViewGroup parent) {
+                Tile tile = recycled == null ? new Tile() : (Tile) recycled;
+                tile.bind(getItem(i), i == initial);
+                return tile;
+            }
+        });
+        grid.setOnItemClickListener((parent, view, i, id) -> save(images.get(i).getName()));
+        grid.setOnItemLongClickListener((parent, view, i, id) -> tabs[2].requestFocus());
+        fixed = initial >= 0 ? current : images.isEmpty() ? null : images.get(0).getName();
+    }
+
     private void showPage(int index) {
         if (page == index) return;
         page = index;
+        if (page >= 2 && images == null) loadPhotos();
         target = null;
         for (int i=0; i<tabs.length; i++) tabs[i].setSelected(page==i);
         content.removeAllViews();

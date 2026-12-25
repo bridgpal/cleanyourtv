@@ -377,14 +377,29 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         DockLogo(Resources resources, Bitmap bitmap) { super(resources, bitmap); }
     }
 
+    // Cache only decoded pixels, never an Activity or the drawable's view callback.
+    // Accessed on Home and the library loader. LruCache synchronizes get/put.
+    private static final class Logos extends android.util.LruCache<String, Bitmap> {
+        static final Logos CACHE = new Logos();
+        Logos() { super(4 * 1024 * 1024); }
+        @Override protected int sizeOf(String key, Bitmap bitmap) { return bitmap.getAllocationByteCount(); }
+    }
+
+    static void trimLogos() { Logos.CACHE.evictAll(); }
+
     static Drawable dockLogo(Context ctx, File file) {
         if (!file.isFile()) return null;
+        String key = file.getPath() + ":" + file.lastModified() + ":" + file.length();
+        Bitmap cached = Logos.CACHE.get(key);
+        if (cached != null) return new DockLogo(ctx.getResources(), cached);
         BitmapFactory.Options opts = new BitmapFactory.Options();
         opts.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(file.getPath(), opts);
         if (opts.outWidth < 1 || opts.outHeight < 1 || opts.outWidth > 1280 || opts.outHeight > 768) return null;
         Bitmap logo = BitmapFactory.decodeFile(file.getPath());
-        return logo == null ? null : new DockLogo(ctx.getResources(), logo);
+        if (logo == null) return null;
+        Logos.CACHE.put(key, logo);
+        return new DockLogo(ctx.getResources(), logo);
     }
 
     /** A banner_* drawable bundled with the launcher, or null for none or a name that is not one. */

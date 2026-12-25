@@ -123,10 +123,8 @@ public final class LauncherSettingsActivity extends Activity {
             reverseRow(clockChoices);
         }
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
-        wallpaperChoice.setOnClickListener(v -> WallpaperGallery.open(this, () -> {
-            changed();
-            refresh();
-        }));
+        // Home applies wallpaper-only changes in place when it resumes.
+        wallpaperChoice.setOnClickListener(v -> WallpaperGallery.open(this, this::refresh));
         animationsChoice = findViewById(R.id.animationsChoice);
         animationsChoice.setOnClickListener(v -> {
             animations = !animations;

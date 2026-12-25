@@ -21,6 +21,8 @@ Press or hold the gear and choose **Appearance**. **Animated wallpaper** keeps o
 | ![Dusk Dunes and Graphite Dunes choices](default-picker.jpg) | ![Six animated choices](animated-picker.jpg) |
 | ![Dusk Dunes on Home](dunes.jpg) | ![Liquid on Home](liquid.jpg) |
 
+Changing a wallpaper replaces the background in place. The dock and clock stay on screen. Opening Appearance or the App Library pauses the animation. Leaving for another app saves the scene’s position locally so it can resume when Home returns. Static and animated themes skip the personal photo directory until you open Pictures or Shuffle.
+
 Dusk Dunes, Graphite Dunes, Aurora and Liquid are built in. The other four animations use the [local scene pack](#install-the-four-extra-scenes). Pictures and Shuffle can use personal images placed in the app's `files/wallpapers/` directory. Shuffle can run on boot, on return from another app, or both. No personal image collection is included.
 
 ## Fireplace
@@ -41,7 +43,7 @@ Press the Wi-Fi icon for the usual network shortcut. Hold OK on it for three opt
 
 ## Travel clock and privacy
 
-This build uses the Internet while Home is active. [TravelHeader](../../launcher/app/src/main/java/com/gathin/tvhome/TravelHeader.java) asks [ipwho.is](https://ipwho.is/) for a time zone and approximate coordinates based on the public IP. It sends coordinates rounded to two decimal places to [Open-Meteo](https://open-meteo.com/) for current conditions in Fahrenheit. The clock falls back to its saved time zone or the device setting. It leaves Android's time zone unchanged. A VPN can affect the detected location.
+This build uses the Internet while Home is active. [TravelHeader](../../launcher/app/src/main/java/com/gathin/tvhome/TravelHeader.java) asks [ipwho.is](https://ipwho.is/) for a time zone and approximate coordinates based on the public IP. It sends coordinates rounded to two decimal places to [Open-Meteo](https://open-meteo.com/) for current conditions in Fahrenheit. The clock falls back to its saved time zone or the device setting. It leaves Android's time zone unchanged. A VPN can affect the detected location. Home caches the displayed weather for up to 30 minutes across launcher restarts on the same network and boot. The cache stores the weather text, an expiry time, the boot count and Android’s network handle. It does not save coordinates or an IP address.
 
 ![Travel clock and weather](travel-clock.jpg)
 
@@ -107,6 +109,8 @@ Both builds include the [Chromecast preset](preset.json). Open the launcher afte
 adb shell am start -n com.gathin.tvhome.personal/com.gathin.tvhome.MainActivity
 ```
 
+Use the explicit activity command above for manual launches on a Chromecast that keeps Google TV as its default Home. Adding both `ACTION_MAIN` and `CATEGORY_HOME` can create a separate Home task. To check which launcher owns the system Home role, run `adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME`. Test the remote separately.
+
 A clean install starts with **Aurora** all day, six dock slots, 50% dock opacity, the system clock format, animations and advanced effects. Missing apps leave space for you to edit the dock. Existing installs keep their saved wallpaper and layout. An external `config.json` takes precedence over the bundled preset.
 
 **Home shortcut.** Enable the Home button accessibility service in Android settings if you want it to intercept Home. The preset maps a tap to the launcher and a hold to the Google TV dashboard, with the stock redirect as a fallback. Test both on the physical remote. Keep Google TV available. [Pipes TV](https://github.com/TheWombRaider/pipes-tv) and Button Mapper are separate apps.
@@ -144,7 +148,7 @@ adb shell mkdir -p "$logos"
 adb push /path/to/my-logo.png "$logos/com.justwatch.justwatch.png"
 ```
 
-Both the dock and library read this folder. Move a PNG out of the folder to fall back to the app's artwork. Reboot the Chromecast after changing logos to refresh cached tiles. Keep the original PNGs on your computer so you can restore them.
+Both the dock and library read this folder. They share up to 4 MiB of decoded logos in memory and release the cache when Android needs memory in the background. Move a PNG out of the folder to fall back to the app's artwork. Reboot the Chromecast after changing logos to refresh cached tiles. Keep the original PNGs on your computer so you can restore them.
 
 ### 3D Pipes screensaver
 

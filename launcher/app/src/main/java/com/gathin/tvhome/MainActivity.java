@@ -724,7 +724,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
         });
         if (dockRow) grid.addItemDecoration(new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding, cfg.dockBand,
-                singleRow, cfg.dockBandAll, sixTileDock, wallpaperPlayer));
+                singleRow, cfg.dockBandAll, sixTileDock, () -> wallpaperPlayer));
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
         if (animations && !reducedMotion) {
@@ -1141,6 +1141,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
+    private void refreshWallpaper() {
+        String choice = getSharedPreferences(Config.SETTINGS_NAME, 0).getString(Config.WALLPAPER_CHOICE_KEY, null);
+        if (java.util.Objects.equals(choice, wallpaperPlayer.choice)) return;
+        WallpaperPlayer old = wallpaperPlayer;
+        wallpaperPlayer = new WallpaperPlayer(this, root, Config.load(this));
+        wallpaperPlayer.replace(old);
+        grid.invalidate();
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
@@ -1173,6 +1182,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             recreate();
             return;
         }
+        // Launcher Settings may have changed only the wallpaper while away.
+        refreshWallpaper();
         travel.start();
         restartIdleClock();
         promptsPaused = false;
@@ -1436,6 +1447,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // RUNNING_LOW and CRITICAL also arrive while Home is visible when an accessibility service keeps the
         // process in the foreground; never blank the screen the owner is looking at.
         if (!MemoryTrimPolicy.shouldRelease(level, started)) return;
+        AppAdapter.trimLogos();
         adapter.clear();
         // Detach the adapter too: with Home stopped no layout pass runs, so the tile views (and the bitmaps
         // they hold) would stay attached until Home comes back. setAdapter(null) recycles them now.
@@ -1450,6 +1462,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        wallpaperPlayer.cover(!hasFocus);
         if (hasFocus) {
             startPendingSettingsReorder();
             if (libraryFocusPending && appLibrary == null) focusLibrary();
@@ -3924,7 +3937,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (200 * density));
         addSettingsMenuRow(rows, popup, R.string.appearance_label,
-                () -> WallpaperGallery.open(this, this::recreate));
+                () -> WallpaperGallery.open(this, () -> {
+                    refreshWallpaper();
+                    if (resumed) wallpaperPlayer.start();
+                }));
         addSettingsMenuRow(rows, popup, R.string.system_settings_label,
                 () -> open(systemIntent(Settings.ACTION_SETTINGS)));
         if (launcherSettingsButton) addSettingsMenuRow(rows, popup, R.string.launcher_settings,

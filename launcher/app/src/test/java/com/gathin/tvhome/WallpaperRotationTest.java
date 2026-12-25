@@ -19,6 +19,20 @@ import org.junit.Test;
 
 public class WallpaperRotationTest {
 
+    @Test public void explicitScenesSkipPhotosEvenWithThemeRotation() throws IOException {
+        File dir = Files.createTempDirectory("theme").toFile();
+        File photos = new File(dir, "wallpapers");
+        assertTrue(photos.mkdir());
+        File image = touch(photos, "first.jpg", 10);
+        for (String scene : MotionScene.NAMES)
+            assertTrue(WallpaperRotation.collection(dir, scene, true).isEmpty());
+        assertTrue(WallpaperRotation.collection(dir, "Graphite Dunes", true).isEmpty());
+        assertTrue(WallpaperRotation.collection(dir, null, false).isEmpty());
+        assertEquals(Collections.singletonList(image), WallpaperRotation.collection(dir, null, true));
+        assertEquals(Collections.singletonList(image), WallpaperRotation.collection(dir, "first.jpg", false));
+        assertEquals(Collections.singletonList(image), WallpaperRotation.collection(dir, WallpaperRotation.RETURN, false));
+    }
+
     @Test public void eventModesRespectBootAndReturnSeparately() {
         assertTrue(WallpaperRotation.shuffleNow(WallpaperRotation.BOOT, true, false));
         assertFalse(WallpaperRotation.shuffleNow(WallpaperRotation.BOOT, false, true));

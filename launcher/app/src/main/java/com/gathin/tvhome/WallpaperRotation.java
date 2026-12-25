@@ -18,6 +18,14 @@ final class WallpaperRotation {
         return ORDER_SEQUENTIAL.equals(order) || ORDER_SHUFFLE.equals(order);
     }
 
+    // Config is read by several entry points, including the Home key service.
+    // Fixed scenes never need the photo directory, even with a rotating theme.
+    static List<File> collection(File dir, String choice, boolean rotate) {
+        if (dir == null || (choice == null && !rotate) || DayNightWallpaper.dunes(choice)
+                || DayNightWallpaper.animated(choice)) return Collections.emptyList();
+        return images(new File(dir, "wallpapers"));
+    }
+
     static List<File> images(File directory) {
         List<File> result = new ArrayList<>();
         File[] entries = directory == null ? null : directory.listFiles();
@@ -25,9 +33,10 @@ final class WallpaperRotation {
         Arrays.sort(entries, Comparator.comparing(File::getName));
         for (File entry : entries) {
             String name = entry.getName().toLowerCase(Locale.ROOT);
-            if (entry.isFile() && entry.length() > 0 && entry.length() <= 10 * 1024 * 1024
-                    && (name.endsWith(".jpg") || name.endsWith(".jpeg")
-                    || name.endsWith(".png") || name.endsWith(".webp"))) {
+            if (!(name.endsWith(".jpg") || name.endsWith(".jpeg")
+                    || name.endsWith(".png") || name.endsWith(".webp"))) continue;
+            long bytes = entry.length();
+            if (bytes > 0 && bytes <= 10 * 1024 * 1024 && entry.isFile()) {
                 result.add(entry);
                 // The personal gallery decodes only visible thumbnails, so large collections fit.
                 if (result.size() == 500) break;

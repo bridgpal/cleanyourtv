@@ -33,7 +33,7 @@ import java.util.concurrent.Executors;
 final class WallpaperPlayer {
     private final FrameLayout root;
     private final ImageView image;
-    private final String choice;
+    final String choice;
     private final int boot;
     private boolean shufflePending;
     private DockBackdrop backdrop;
@@ -140,13 +140,29 @@ final class WallpaperPlayer {
     private final File sceneDir;
     private MotionScene scene;
     private Bitmap stillFrame;
-    private long started, frameTime;
+    private long frameTime;
+    private final AnimationTime time = new AnimationTime();
+    private double seconds;
+    private boolean covered;
+    private WallpaperPlayer outgoing;
+
+    // Use elapsed visible time for all six scenes. A popup takes focus without
+    // pausing the Activity, so leave the last buffer on screen until it closes.
+    void cover(boolean value) {
+        covered = value;
+        if (value) {
+            time.pause();
+            root.removeCallbacks(nextFrame);
+        } else if (lightLayer != null && active) {
+            renderFrame();
+        }
+    }
     private final Runnable drawFrame = this::paintFrame;
     private final Runnable finishFrame = this::presentFrame;
 
     private void renderFrame() {
         root.removeCallbacks(nextFrame);
-        if (!active || closed || loading) return;
+        if (!active || closed || loading || covered) return;
         if (stillFrame != null) return;
         if (lightLayer != null && !lightLayer.getSurface().isValid()) {
             root.postOnAnimation(nextFrame);
@@ -154,7 +170,8 @@ final class WallpaperPlayer {
         }
         loading = true;
         frameTime = android.os.SystemClock.uptimeMillis();
-        if (started == 0) started = frameTime;
+        time.advance(frameTime);
+        seconds = time.elapsed / 1000.0;
         decoder.execute(drawFrame);
     }
 
@@ -167,7 +184,7 @@ final class WallpaperPlayer {
                 return;
             }
         } else {
-            motion.draw(DayNightWallpaper.AURORA.equals(choice), animate ? frameTime / 1000.0 : 0);
+            motion.draw(DayNightWallpaper.AURORA.equals(choice), animate ? seconds : 0);
             texture.setPixels(motion.pixels, 0, DayNightWallpaper.W, 0, 0, DayNightWallpaper.W, DayNightWallpaper.H);
         }
         if (lightLayer == null) {
@@ -182,7 +199,7 @@ final class WallpaperPlayer {
             Canvas canvas = scenic ? lightLayer.lockHardwareCanvas() : lightLayer.lockCanvas();
             if (canvas != null) {
                 try {
-                    if (scenic) scene.draw(canvas, (frameTime - started) / 1000.0);
+                    if (scenic) scene.draw(canvas, seconds);
                     else canvas.drawBitmap(texture, 0, 0, null);
                 } finally {
                     lightLayer.unlockCanvasAndPost(canvas);
@@ -195,6 +212,7 @@ final class WallpaperPlayer {
     private void presentFrame() {
         loading = false;
         if (closed) return;
+        if (stillFrame != null || (lightLayer != null && lightLayer.getSurface().isValid())) retirePrevious();
         if (stillFrame != null) {
             image.setImageBitmap(stillFrame);
             if (lightLayer != null) {
@@ -203,7 +221,7 @@ final class WallpaperPlayer {
             }
             return;
         }
-        if (!active) return;
+        if (!active || covered) return;
         if (scenic || DayNightWallpaper.nativeMotion()) root.postOnAnimation(nextFrame);
         else root.postDelayed(nextFrame, Math.max(1, frameTime + 50 - android.os.SystemClock.uptimeMillis()));
     }
@@ -353,6 +371,10 @@ final class WallpaperPlayer {
     }
 
     void start() {
+        // Android may return through a different Home task. A per-scene
+        // checkpoint survives both that transition and process eviction.
+        if (lightLayer != null && !active)
+            time.elapsed = preferences.getLong("motion:" + choice, 0);
         if (WallpaperRotation.shuffleNow(choice, false, preferences.getBoolean("away", false))) {
             shufflePending = true;
             markAway(false);
@@ -362,7 +384,10 @@ final class WallpaperPlayer {
     }
 
     void stop() {
+        if (lightLayer != null && active)
+            preferences.edit().putLong("motion:" + choice, time.elapsed).apply();
         active = false;
+        time.pause();
         root.removeCallbacks(changeDunes);
         root.removeCallbacks(nextFrame);
     }
@@ -392,7 +417,29 @@ final class WallpaperPlayer {
         return WallpaperMood.select(files, moods, WallpaperMood.timeOfDay(now.getHour() * 60 + now.getMinute(), sun[0], sun[1]));
     }
 
+    // Keep the last wallpaper underneath Home until its replacement posts a
+    // frame. Never rebuild the dock, clock or remote listeners for this swap.
+    void replace(WallpaperPlayer old) {
+        old.close();
+        outgoing = old;
+        zone = old.zone;
+        if (old.onTone != null) observeTone(old.onTone);
+        if (current == null) root.setBackgroundColor(backgroundColor);
+        if (motion == null && !scenic) retirePrevious();
+    }
+
+    private void retirePrevious() {
+        WallpaperPlayer old = outgoing;
+        if (old == null) return;
+        outgoing = null;
+        if (old.surface != null) root.removeView(old.surface);
+        if (old.details != null) root.removeView(old.details);
+        root.removeView(old.image);
+        if (old.caption != null) root.removeView((View) old.caption.getParent());
+    }
+
     void close() {
+        retirePrevious();
         stop();
         closed = true;
         resetBackdrop();

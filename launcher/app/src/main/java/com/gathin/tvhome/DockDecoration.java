@@ -35,7 +35,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     /** dock_band_all: in a single row, the band runs behind every app instead of the dock apps only. */
     private final boolean bandAll;
     private final boolean sixTileDock;
-    private final WallpaperPlayer wallpaper;
+    private final java.util.function.Supplier<WallpaperPlayer> wallpaper;
     private final int shelfAlpha;
     private final android.graphics.Path contour = new android.graphics.Path();
 
@@ -74,7 +74,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         contour.lineTo(l, t + a);
         contour.cubicTo(l, t + i, l + i, t, l + a, t);
         contour.close();
-        wallpaper.drawDockBackdrop(canvas, parent, rect, contour);
+        wallpaper.get().drawDockBackdrop(canvas, parent, rect, contour);
         canvas.drawPath(contour, band);
         canvas.drawPath(contour, reflection);
         canvas.drawPath(contour, edge);
@@ -91,7 +91,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
      * @param bandAll     with singleRow, the band runs behind every app in the row (dock_band_all).
      */
     DockDecoration(int dockSize, float density, boolean translucent, boolean names, int opacity, boolean lightGlass,
-                   boolean evenPadding, boolean bandVisible, boolean singleRow, boolean bandAll, boolean sixTileDock, WallpaperPlayer wallpaper) {
+                   boolean evenPadding, boolean bandVisible, boolean singleRow, boolean bandAll, boolean sixTileDock, java.util.function.Supplier<WallpaperPlayer> wallpaper) {
         this.wallpaper = wallpaper;
         this.sixTileDock = sixTileDock;
         this.dockSize = dockSize;
@@ -208,7 +208,7 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         }
         if (sixTileDock) {
             float unit = parent.getWidth() / 1920f;
-            boolean light = wallpaper.lightDock();
+            boolean light = wallpaper.get().lightDock();
             band.setColor(light ? 0x00F5F7FC : 0x000B0C12);
             band.setAlpha(Math.round(shelfAlpha * (light ? .48f : .82f)));
             prepareGlass(unit);
