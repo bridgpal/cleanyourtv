@@ -58,7 +58,7 @@ cd ..
 
 ### Rust animation build for 32-bit Chromecast
 
-For the faster Liquid and Aurora renderer, use a Linux shell with Rust installed through rustup. Check that `adb shell getprop ro.product.cpu.abilist` includes `armeabi-v7a`. Run the following from the repository root instead of the portable build above.
+For native Rust animation calculations on all six wallpapers, use a Linux shell with Rust installed through rustup. Check that `adb shell getprop ro.product.cpu.abilist` includes `armeabi-v7a`. Run the following from the repository root instead of the portable build above.
 
 ```sh
 rustup target add armv7-linux-androideabi
@@ -70,7 +70,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 cd ..
 ```
 
-The [Rust renderer](../../launcher/motion/motion.rs) computes both light textures on a worker thread. Android scales a separate 320 × 180 surface while the skyline, clock and dock stay at the display resolution. The portable build keeps the Java calculations and requires no Rust toolchain.
+The [Rust renderer](../../launcher/motion/motion.rs) computes both light textures on a worker thread. Android scales a separate 320 × 180 surface while the skyline, clock and dock stay at the display resolution. For the four extra scenes, [Rust](../../launcher/motion/scenes.rs) writes coordinates into a reusable buffer once per frame. Android draws the cached artwork with a hardware canvas. The portable build keeps the Java calculations and requires no Rust toolchain. Both builds use the same artwork and settings.
 
 ### Install the four extra scenes
 
@@ -83,7 +83,7 @@ adb push docs/chromecast/motion "$files/"
 adb shell ls "$files/motion"
 ```
 
-Reopen **Gear → Appearance → Animated wallpaper**. The complete grid has Liquid, Aurora and Neon Harbor in the first row, then Marine Reef, Night Train and Afterglow. A scene appears only when its files are present. If the art is damaged, replace the pack and reselect the scene. The [scene renderer](../../launcher/app/src/main/java/com/gathin/tvhome/MotionScene.java) uses Java and Android Canvas in both builds. Marine Reef uses an original generated coral backdrop and custom fish artwork.
+Reopen **Gear → Appearance → Animated wallpaper**. The complete grid has Liquid, Aurora and Neon Harbor in the first row, then Marine Reef, Night Train and Afterglow. A scene appears only when its files are present. If the art is damaged, replace the pack and reselect the scene. The [scene renderer](../../launcher/app/src/main/java/com/gathin/tvhome/MotionScene.java) uses Android Canvas in both builds. Marine Reef uses an original generated coral backdrop and custom fish artwork.
 
 ### On-device checks
 

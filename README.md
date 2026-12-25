@@ -4,9 +4,9 @@ This is the launcher I use on my Chromecast with Google TV 4K. I started with [C
 
 [Build my setup](docs/chromecast/README.md#reproduce-this-setup) · [Agent setup](docs/chromecast/AGENT-SETUP.md) · [My preset](docs/chromecast/preset.json) · [Customize the icons](docs/chromecast/README.md#optional-logo-artwork) · [Original CleanYourTV guide](README.upstream.md)
 
-![Marine Reef running on my Chromecast with the clock, four shortcuts and six-app dock](docs/chromecast/reef.jpg)
+![Aurora moving above the mountain skyline on my Chromecast](docs/chromecast/aurora.webp)
 
-**Marine Reef** is what I have on Home now. A fresh install starts on **Aurora**. The [setup guide](docs/chromecast/README.md) covers the optional artwork, apps and remote settings that complete this setup.
+A fresh install starts on **Aurora**. I currently use [Marine Reef](#animated-wallpapers). The [setup guide](docs/chromecast/README.md) covers the optional artwork, apps and remote settings that complete this setup.
 
 ## A near-pixel-perfect Apple TV dock
 
@@ -24,11 +24,15 @@ My row is **Apple TV · YouTube · Prime Video · Hulu · Max · Tubi**. I use 5
 
 ## Animated wallpapers
 
+**Marine Reef** is my current Home wallpaper. The fish swim across the reef while the clock, shortcuts and dock stay in place.
+
+![Marine Reef running on my Chromecast with the clock, four shortcuts and six-app dock](docs/chromecast/reef.jpg)
+
 Open **Gear → Appearance → Animated wallpaper**. Press Right, choose a scene and press OK. Back returns to the sidebar. Animated wallpapers now keep one selection all day.
 
 ![Six animated wallpaper choices in the Appearance menu](docs/chromecast/animated-picker.jpg)
 
-These four scenes use a [small pack of local artwork](docs/chromecast/README.md#install-the-four-extra-scenes). The launcher draws the moving parts with Java and Android Canvas on a separate surface. The clock and dock stay sharp. Home stops drawing when another app covers it.
+Neon Harbor, Marine Reef, Night Train and Afterglow use a [small pack of local artwork](docs/chromecast/README.md#install-the-four-extra-scenes). My Chromecast uses the [Rust build](docs/chromecast/README.md#rust-animation-build-for-32-bit-chromecast) for all six animations. Rust calculates the movement and Android draws the scenes on a separate surface. The clock and dock stay sharp. Home stops drawing when another app covers it.
 
 | Neon Harbor | Marine Reef |
 | --- | --- |
@@ -38,13 +42,13 @@ These four scenes use a [small pack of local artwork](docs/chromecast/README.md#
 | A lit train crosses a viaduct through falling snow. | Birds glide over the mountains as the sunset shimmers on the lake. |
 | ![Night Train on Home](docs/chromecast/night-train.webp) | ![Afterglow on Home](docs/chromecast/afterglow.webp) |
 
-**Aurora** and **Liquid** are built in. My Chromecast uses the [optional Rust renderer](docs/chromecast/README.md#rust-animation-build-for-32-bit-chromecast) for these two. All six wallpapers work offline.
+**Aurora** and **Liquid** are built in. All six wallpapers work offline.
 
 | Aurora | Liquid |
 | --- | --- |
-| ![Aurora moving above the mountain skyline](docs/chromecast/aurora.webp) | ![Liquid wallpaper on Home](docs/chromecast/liquid.jpg) |
+| ![Aurora on Home](docs/chromecast/aurora.jpg) | ![Liquid wallpaper on Home](docs/chromecast/liquid.jpg) |
 
-On my Chromecast running Android TV 14 at 1080p, each of the four new scenes and Aurora measured **59.94 fps** in short SurfaceFlinger samples with Home idle. The recordings above are smaller loops for the web. [See how I measured them](docs/chromecast/README.md#on-device-checks).
+On my Chromecast running Android TV 14 at 1080p, the four extra scenes measured **57–59.5 fps** in short SurfaceFlinger samples with Home idle. The recordings above are smaller loops for the web. [See how I measured them](docs/chromecast/README.md#on-device-checks).
 
 ## Day and night themes
 

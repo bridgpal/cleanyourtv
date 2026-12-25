@@ -1,9 +1,11 @@
 //! Allocation-free light texture for the Chromecast. Stars and mountains stay at display resolution.
-#![cfg_attr(not(test), no_std)]
+#![cfg_attr(target_os = "android", no_std)]
+
+mod scenes;
 
 use core::f32::consts::{FRAC_PI_2, PI, TAU};
 
-#[cfg(not(test))]
+#[cfg(target_os = "android")]
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
     loop {
@@ -146,7 +148,31 @@ mod android {
     type Object = *mut c_void;
     type Env = *const *const *const c_void;
 
-    // JNI function-table indices are stable across Android API levels.
+    // Both native paths share the same checked boundary. Never call Java or block
+    // while the worker's primitive array is pinned.
+    unsafe fn with_array<T, const N: usize>(
+        env: Env,
+        array: Object,
+        draw: impl FnOnce(&mut [T; N]),
+    ) -> u8 {
+        let length: unsafe extern "system" fn(Env, Object) -> i32 =
+            core::mem::transmute(*(*env).add(171));
+        let acquire: unsafe extern "system" fn(Env, Object, *mut u8) -> *mut [T; N] =
+            core::mem::transmute(*(*env).add(222));
+        let release: unsafe extern "system" fn(Env, Object, *mut [T; N], i32) =
+            core::mem::transmute(*(*env).add(223));
+        if array.is_null() || length(env, array) != N as i32 {
+            return 0;
+        }
+        let ptr = acquire(env, array, core::ptr::null_mut());
+        if ptr.is_null() {
+            return 0;
+        }
+        draw(&mut *ptr);
+        release(env, array, ptr, 0);
+        1
+    }
+
     #[no_mangle]
     pub unsafe extern "system" fn Java_com_gathin_tvhome_DayNightWallpaper_renderMotion(
         env: Env,
@@ -155,27 +181,27 @@ mod android {
         phase: f32,
         night: u8,
     ) -> u8 {
-        let length: unsafe extern "system" fn(Env, Object) -> i32 =
-            core::mem::transmute(*(*env).add(171));
-        let acquire: unsafe extern "system" fn(Env, Object, *mut u8) -> *mut [u32; LEN] =
-            core::mem::transmute(*(*env).add(222));
-        let release: unsafe extern "system" fn(Env, Object, *mut [u32; LEN], i32) =
-            core::mem::transmute(*(*env).add(223));
-        if array.is_null() || length(env, array) != LEN as i32 {
+        with_array(env, array, |pixels| {
+            if night != 0 {
+                aurora(pixels, phase)
+            } else {
+                liquid(pixels, phase)
+            }
+        })
+    }
+
+    #[no_mangle]
+    pub unsafe extern "system" fn Java_com_gathin_tvhome_DayNightWallpaper_renderScene(
+        env: Env,
+        _: Object,
+        array: Object,
+        scene: i32,
+        seconds: f64,
+    ) -> u8 {
+        if !(0..4).contains(&scene) || !seconds.is_finite() || seconds < 0.0 {
             return 0;
         }
-        let ptr = acquire(env, array, core::ptr::null_mut());
-        if ptr.is_null() {
-            return 0;
-        }
-        // This array belongs exclusively to the wallpaper worker. No JNI calls or blocking while pinned.
-        if night != 0 {
-            aurora(&mut *ptr, phase);
-        } else {
-            liquid(&mut *ptr, phase);
-        }
-        release(env, array, ptr, 0);
-        1
+        with_array(env, array, |data| scenes::draw(data, scene, seconds))
     }
 }
 

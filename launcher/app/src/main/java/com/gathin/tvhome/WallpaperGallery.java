@@ -203,6 +203,7 @@ final class WallpaperGallery extends Dialog {
                     : MotionScene.NAMES;
             int count = 0, columns = still ? 2 : 3;
             LinearLayout row = null;
+            View[] above = new View[columns];
             for (String name : scenes) {
                 if (!MotionScene.installed(dir, name)) continue;
                 int col = count++ % columns;
@@ -232,6 +233,14 @@ final class WallpaperGallery extends Dialog {
                 });
                 column.addView(new View(getContext()),-1,dp(6));
                 View option = sceneButton(name, name);
+                // The first tile is closer to the sidebar than to the next row.
+                // Keep vertical D-pad moves in the same column.
+                option.setId(View.generateViewId());
+                if (above[col] != null) {
+                    above[col].setNextFocusDownId(option.getId());
+                    option.setNextFocusUpId(above[col].getId());
+                }
+                above[col] = option;
                 if (col > 0) option.setTag(Boolean.TRUE);
                 if (!still && target == null) target = option;
                 column.addView(option,-1,dp(46));

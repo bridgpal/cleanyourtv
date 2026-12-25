@@ -28,9 +28,10 @@ final class DayNightWallpaper {
 
     static final int W = 320, H = 180;
     final int[] pixels = new int[W * H];
-    private final float[] glow = new float[1025];
+    private final float[] glow = BuildConfig.RUST_MOTION ? null : new float[1025];
 
     DayNightWallpaper() {
+        if (BuildConfig.RUST_MOTION) return;
         for (int i = 0; i < glow.length; i++) glow[i] = (float) exp(-i / 128.0);
     }
 
@@ -55,7 +56,10 @@ final class DayNightWallpaper {
 
     void draw(boolean night, double seconds) {
         double phase = seconds * (night ? .812 : .52);
-        if (Native.available && renderMotion(pixels, (float) (phase % (200 * PI)), night)) return;
+        if (BuildConfig.RUST_MOTION) {
+            renderMotion(pixels, (float) (phase % (200 * PI)), night);
+            return;
+        }
         if (night) aurora(phase);
         else liquid(phase);
     }
@@ -87,19 +91,13 @@ final class DayNightWallpaper {
 
     private static native boolean renderMotion(int[] pixels, float phase, boolean night);
 
-    private static final class Native {
-        static final boolean available = load();
-        private static boolean load() {
-            try {
-                System.loadLibrary("motion");
-                return true;
-            } catch (UnsatisfiedLinkError missing) {
-                return false;
-            }
-        }
+    static native boolean renderScene(float[] frame, int scene, double seconds);
+
+    static {
+        if (BuildConfig.RUST_MOTION) System.loadLibrary("motion");
     }
 
-    static boolean nativeMotion() { return Native.available; }
+    static boolean nativeMotion() { return BuildConfig.RUST_MOTION; }
 
     private void aurora(double t) {
         for (int i = 0; i < W; i++) {

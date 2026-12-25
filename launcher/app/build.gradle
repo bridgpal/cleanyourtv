@@ -15,6 +15,7 @@ android {
         // Xiaomi: docs/devices/xiaomi-mitv-aetp0-dofus.md (com.ts.launcher).
         // ColorOS TV: docs/devices/oppo-k9-55-oppocnm632.md (com.oneplus.tv.launcher2).
         applicationId providers.gradleProperty('launcherApplicationId').getOrElse('com.gathin.tvhome')
+        buildConfigField 'boolean', 'RUST_MOTION', providers.gradleProperty('rustMotion').isPresent().toString()
         minSdk 26
         targetSdk 34
         versionCode 17
@@ -65,11 +66,23 @@ dependencies {
 // Opt-in 32-bit Chromecast build. Other targets keep the portable Java renderer.
 if (providers.gradleProperty('rustMotion').isPresent()) {
     def buildMotion = tasks.register('buildRustMotion', Exec) {
-        inputs.files('../motion/motion.rs', '../motion/build.sh')
+        inputs.files('../motion/motion.rs', '../motion/scenes.rs', '../motion/build.sh')
         outputs.file(layout.buildDirectory.file('rustMotion/armeabi-v7a/libmotion.so'))
         commandLine 'sh', '../motion/build.sh'
     }
     preBuild.dependsOn(buildMotion)
+    // Exercise the same JNI paths in local JVM tests on the Linux build host.
+    def hostDir = layout.buildDirectory.dir('hostMotion')
+    def hostMotion = tasks.register('buildHostMotion', Exec) {
+        inputs.files('../motion/motion.rs', '../motion/scenes.rs')
+        outputs.file(hostDir.map { it.file('libmotion.so') })
+        commandLine 'rustc', '--edition', '2021', '--crate-type', 'cdylib', '-O',
+                '../motion/motion.rs', '--out-dir', hostDir.get().asFile
+    }
+    tasks.withType(Test).configureEach {
+        dependsOn(hostMotion)
+        systemProperty 'java.library.path', hostDir.get().asFile.absolutePath
+    }
     android.sourceSets.main.jniLibs.srcDir(layout.buildDirectory.dir('rustMotion'))
     android.packagingOptions.jniLibs.useLegacyPackaging = true
 }
