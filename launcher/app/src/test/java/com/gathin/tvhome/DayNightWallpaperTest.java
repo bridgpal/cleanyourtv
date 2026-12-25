@@ -1,6 +1,7 @@
 package com.gathin.tvhome;
 
 import java.util.Arrays;
+import java.io.File;
 import java.util.Collections;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -23,9 +24,26 @@ public class DayNightWallpaperTest {
         }
     }
 
-    @Test public void replacesPhotoRotation() {
-        assertTrue(WallpaperRotation.chosen(Collections.emptyList(), null, DayNightWallpaper.CHOICE).isEmpty());
-        assertFalse(WallpaperRotation.randomChoice(DayNightWallpaper.CHOICE));
+    @Test public void sixFixedScenesReplacePhotoRotation() {
+        assertEquals(6, MotionScene.NAMES.length);
+        for (String name : MotionScene.NAMES) {
+            assertTrue(DayNightWallpaper.animated(name));
+            assertFalse(WallpaperRotation.randomChoice(name));
+            assertTrue(WallpaperRotation.chosen(Collections.singletonList(new File("pic.jpg")), null, name).isEmpty());
+            assertEquals(name, DayNightWallpaper.fixedChoice(name, 5));
+            assertEquals(name, DayNightWallpaper.fixedChoice(name, 15));
+            assertEquals(!MotionScene.matches(name), MotionScene.installed(null, name));
+        }
+    }
+
+    @Test public void onlyLegacyAnimatedPairIsMigrated() {
+        assertFalse(DayNightWallpaper.animated(DayNightWallpaper.CHOICE));
+        for (int h = 0; h < 24; h++) {
+            assertEquals(h < 6 || h >= 17 ? "Aurora" : "Liquid",
+                    DayNightWallpaper.fixedChoice(DayNightWallpaper.CHOICE, h));
+            assertEquals("none", DayNightWallpaper.fixedChoice("none", h));
+            assertNull(DayNightWallpaper.fixedChoice(null, h));
+        }
     }
 
     @Test public void bothScenesMoveAndCoverTheScreen() {

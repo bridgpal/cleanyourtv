@@ -1,0 +1,3 @@
+[submodule "screensavers/pipes-tv"]
+	path = screensavers/pipes-tv
+	url = https://github.com/TheWombRaider/pipes-tv.git

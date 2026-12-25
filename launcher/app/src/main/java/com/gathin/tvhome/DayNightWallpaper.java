@@ -13,11 +13,15 @@ final class DayNightWallpaper {
     }
 
     static boolean animated(String value) {
-        return CHOICE.equals(value) || LIQUID.equals(value) || AURORA.equals(value);
+        return LIQUID.equals(value) || AURORA.equals(value) || MotionScene.matches(value);
+    }
+
+    static String fixedChoice(String value, int hour) {
+        return CHOICE.equals(value) ? (evening(hour) ? AURORA : LIQUID) : value;
     }
 
     static boolean night(String value, int hour) {
-        if (GRAPHITE.equals(value) || AURORA.equals(value)) return true;
+        if (GRAPHITE.equals(value) || AURORA.equals(value) || MotionScene.matches(value)) return true;
         if (DUSK.equals(value) || LIQUID.equals(value)) return false;
         return evening(hour);
     }

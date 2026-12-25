@@ -8,24 +8,26 @@ This fork builds `com.gathin.tvhome.personal` on top of [CleanYourTV](https://gi
 
 The [Chromecast preset](preset.json) pins Apple TV, YouTube, Prime Video, Hulu, Max and Tubi. The dock has no second row. New installs stay in the library. The focused tile grows in place, and the dock and header adapt to the background.
 
-Open the grid icon for **Beyond the Dock**. Streaming and Utilities omit dock apps and the Pipes screensaver. Press OK to open an app or hold OK for options. New installs show a New badge for seven days. A chevron beside a shelf title points toward more apps. BrowseHere comes first in Utilities for hotel Wi-Fi sign-in.
+Select the grid icon to open the **App library**. Streaming and Utilities omit dock apps and the Pipes screensaver. Press OK to open an app or hold OK for options. New installs show a New badge for seven days. A chevron beside a shelf title points toward more apps. BrowseHere comes first in Utilities for hotel Wi-Fi sign-in.
 
 ![App Library with streaming apps and utilities](library.jpg)
 
 ## Wallpaper
 
-Press or hold the gear and choose **Appearance**. Choose a single scene to keep it all day. **Both** switches to the first scene at 6 AM and the second at 5 PM using the launcher's local time.
+Press or hold the gear and choose **Appearance**. **Animated wallpaper** keeps one selection all day. If you used the old animated **Both** mode, the upgrade keeps the scene for your current local hour. Under **Default theme**, **Both** still switches to Dusk Dunes at 6 AM and Graphite Dunes at 5 PM.
 
 | Default theme | Animated wallpaper |
 | --- | --- |
-| ![Dusk Dunes and Graphite Dunes choices](default-picker.jpg) | ![Liquid and Aurora choices](animated-picker.jpg) |
+| ![Dusk Dunes and Graphite Dunes choices](default-picker.jpg) | ![Six animated choices](animated-picker.jpg) |
 | ![Dusk Dunes on Home](dunes.jpg) | ![Liquid on Home](liquid.jpg) |
 
-All four scenes are drawn in code. Pictures and Shuffle can use personal images placed in the app's `files/wallpapers/` directory. Shuffle can run on boot, on return from another app, or both. No personal image collection is included.
+Dusk Dunes, Graphite Dunes, Aurora and Liquid are built in. The other four animations use the [local scene pack](#install-the-four-extra-scenes). Pictures and Shuffle can use personal images placed in the app's `files/wallpapers/` directory. Shuffle can run on boot, on return from another app, or both. No personal image collection is included.
 
 ## Fireplace
 
 Press the flame to the left of Wi-Fi to open the [fireplace video](https://www.youtube.com/watch?v=2wYtJwDkKIk) in YouTube for Android TV.
+
+![Fireplace shortcut beside Wi-Fi](fireplace.jpg)
 
 ## Hotel Wi-Fi
 
@@ -41,9 +43,11 @@ Press the Wi-Fi icon for the usual network shortcut. Hold OK on it for three opt
 
 This build uses the Internet while Home is active. [TravelHeader](../../launcher/app/src/main/java/com/gathin/tvhome/TravelHeader.java) asks [ipwho.is](https://ipwho.is/) for a time zone and approximate coordinates based on the public IP. It sends coordinates rounded to two decimal places to [Open-Meteo](https://open-meteo.com/) for current conditions in Fahrenheit. The clock falls back to its saved time zone or the device setting. It leaves Android's time zone unchanged. A VPN can affect the detected location.
 
+![Travel clock and weather](travel-clock.jpg)
+
 ## Reproduce this setup
 
-Use JDK 17 and Android SDK 34. From the repository root, with one authorized Android TV connected, build and install the personal package. Updates require the same signing key.
+For guided setup, give your agent [the installation checklist](AGENT-SETUP.md). For a manual setup, use JDK 17, Android SDK platform 34 and build-tools 34.0.0. Keep the stock launcher available. Back up any existing configuration and artwork first. From the repository root, with one authorized Android TV connected, build and install the personal package. Updates require the same signing key.
 
 ```sh
 cd launcher
@@ -67,6 +71,33 @@ cd ..
 ```
 
 The [Rust renderer](../../launcher/motion/motion.rs) computes both light textures on a worker thread. Android scales a separate 320 × 180 surface while the skyline, clock and dock stay at the display resolution. The portable build keeps the Java calculations and requires no Rust toolchain.
+
+### Install the four extra scenes
+
+After installing either build, run this from the repository root. The six [WebP files](motion/) contain four backdrops, a sheet of fish poses and a train. The launcher reads them from its own files directory. They stay separate from your photos and the APK.
+
+```sh
+files=/sdcard/Android/data/com.gathin.tvhome.personal/files
+adb shell mkdir -p "$files"
+adb push docs/chromecast/motion "$files/"
+adb shell ls "$files/motion"
+```
+
+Reopen **Gear → Appearance → Animated wallpaper**. The complete grid has Liquid, Aurora and Neon Harbor in the first row, then Marine Reef, Night Train and Afterglow. A scene appears only when its files are present. If the art is damaged, replace the pack and reselect the scene. The [scene renderer](../../launcher/app/src/main/java/com/gathin/tvhome/MotionScene.java) uses Java and Android Canvas in both builds. Marine Reef uses an original generated coral backdrop and custom fish artwork.
+
+### On-device checks
+
+I tested the Rust build on a 32-bit Chromecast with Google TV 4K, Android TV 14, firmware `UTTA.260813.002.16086604`, with Home at 1920 × 1080. Aurora uses a 320 × 180 Rust light layer. The four detailed scenes use a 1280 × 720 hardware canvas, cached images, reusable drawing buffers and one frame in flight. The separate wallpaper surface disappears when another app covers Home. With reduced motion, the scene renders once.
+
+For a quick frame pacing check, leave Home idle for a few seconds, then run the following. The second column is the actual presentation timestamp in nanoseconds. Ignore zeros and pending frames.
+
+```sh
+layer=$(adb shell dumpsys SurfaceFlinger --list | tr -d '\r' | grep '^SurfaceView.*com.gathin.tvhome.personal.*BLAST' | tail -1)
+adb shell "dumpsys SurfaceFlinger --latency '$layer'" |
+  awk 'NF==3 && $2>0 && $2<9e18 {if (!n++) first=$2; last=$2} END {if (last>first) printf "%.2f fps\n", (n-1)*1e9/(last-first)}'
+```
+
+The steady samples covered about two seconds each. Startup, opening menus and recording can affect the result. Matching frame rates do not imply equal CPU use, memory use or battery cost.
 
 ### First launch
 
@@ -92,7 +123,7 @@ To restore the menu entry, set `"launcher_settings_button": true` in the active 
 
 ### Optional logo artwork
 
-The launcher falls back to each app's artwork. To reproduce the screenshots, download [SicMundus86's Projectivy Icon Pack 1.1.9](https://github.com/SicMundus86/ProjectivyIconPack/releases). Run the [importer](import_logos.py) with the local APK and a new output directory. It checks the [18 image hashes](logos.json) before writing any files. The APK stays on your computer.
+The launcher falls back to each app's artwork. To reproduce the screenshots, download [SicMundus86's Projectivy Icon Pack 1.1.9](https://github.com/SicMundus86/ProjectivyIconPack/releases). Run the [importer](import_logos.py) with the local APK and a new output directory. It checks the [19 image hashes](logos.json) before writing any files. The APK stays on your computer.
 
 ```sh
 files=/sdcard/Android/data/com.gathin.tvhome.personal/files
@@ -101,4 +132,45 @@ python3 docs/chromecast/import_logos.py /path/to/pack.apk "$tmp/dock-logos"
 adb push "$tmp/dock-logos" "$files/"
 ```
 
-Restart the launcher from the gear menu to refresh the artwork. For another app, use a transparent 320 × 180 PNG named after its Android package in `dock-logos/`.
+The pack is optional and stays on your computer. The importer only writes matching PNGs. The last push replaces any existing logos with the same names, so back up your folder first.
+
+#### Replace one icon
+
+Use **320 × 180** transparent PNGs for a consistent fit. The [loader](../../launcher/app/src/main/java/com/gathin/tvhome/AppAdapter.java) accepts images up to 1280 × 768. Find the Android package with `adb shell pm list packages`. For example, to set just the JustWatch icon, use your own PNG and the filename below.
+
+```sh
+logos=/sdcard/Android/data/com.gathin.tvhome.personal/files/dock-logos
+adb shell mkdir -p "$logos"
+adb push /path/to/my-logo.png "$logos/com.justwatch.justwatch.png"
+```
+
+Both the dock and library read this folder. Move a PNG out of the folder to fall back to the app's artwork. Reboot the Chromecast after changing logos to refresh cached tiles. Keep the original PNGs on your computer so you can restore them.
+
+### 3D Pipes screensaver
+
+[TheWombRaider's Pipes TV](https://github.com/TheWombRaider/pipes-tv) is a separate Java and OpenGL ES Android app. The [pinned source](../../screensavers/pipes-tv) includes its MIT license, NOTICE and teapot credits. Run the following from the repository root if you want it. You can skip this step if Pipes already works.
+
+```sh
+git submodule update --init --depth 1 -- screensavers/pipes-tv
+(cd screensavers/pipes-tv && sh gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease)
+adb install -r screensavers/pipes-tv/app/build/outputs/apk/release/app-release.apk
+adb shell am start -n io.github.thewombraider.pipestv/.PipesActivity
+```
+
+![3D Pipes preview on my Chromecast](pipes.jpg)
+
+Back exits the preview. To use Pipes when idle, choose **3D Pipes** in Android's screensaver settings if available. Where Google TV hides that choice, first save the current settings, then select the installed dream service.
+
+```sh
+save="backup/pipes-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$save"
+adb shell settings get secure screensaver_components > "$save/components"
+adb shell settings get secure screensaver_enabled > "$save/enabled"
+adb shell settings put secure screensaver_components io.github.thewombraider.pipestv/.PipesDream
+adb shell settings put secure screensaver_enabled 1
+adb shell settings get secure screensaver_components
+```
+
+Keep that backup. To undo, restore each saved value with `adb shell settings put secure KEY VALUE`, substituting the original key and value. If a saved value was `null`, use `adb shell settings delete secure KEY` for that key. Leave idle and sleep timers at the owner's preferred values. Verify normal idle activation separately from the app preview.
+
+When finished, close debugging and verify the ports as described in the [agent checklist](AGENT-SETUP.md#finish-and-recover).

@@ -1,4 +1,4 @@
-"""Copy only the 18 matching Projectivy 1.1.9 logos from a local pack."""
+"""Copy the matching Projectivy 1.1.9 logos from a local pack."""
 import argparse
 import hashlib
 import json

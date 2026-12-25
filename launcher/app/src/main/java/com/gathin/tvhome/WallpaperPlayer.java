@@ -109,6 +109,7 @@ final class WallpaperPlayer {
     private Bitmap current;
     private final DayNightWallpaper motion;
     private final Bitmap texture;
+    private final android.view.SurfaceView surface;
     private final android.view.SurfaceHolder lightLayer;
     private final boolean animate;
     private final SceneDetails details;
@@ -134,43 +135,79 @@ final class WallpaperPlayer {
         if (active) update();
     }
 
-    // One frame in flight, with no timer running behind another app.
+    // One frame in flight. The worker owns all decoded artwork and drawing state.
+    private final boolean scenic;
+    private final File sceneDir;
+    private MotionScene scene;
+    private Bitmap stillFrame;
+    private long started, frameTime;
+    private final Runnable drawFrame = this::paintFrame;
+    private final Runnable finishFrame = this::presentFrame;
+
     private void renderFrame() {
         root.removeCallbacks(nextFrame);
         if (!active || closed || loading) return;
+        if (stillFrame != null) return;
+        if (lightLayer != null && !lightLayer.getSurface().isValid()) {
+            root.postOnAnimation(nextFrame);
+            return;
+        }
         loading = true;
-        boolean night = DayNightWallpaper.night(choice, java.time.LocalTime.now(zone).getHour());
-        long start = android.os.SystemClock.uptimeMillis();
-        decoder.execute(() -> {
-            motion.draw(night, animate ? start / 1000.0 : 0);
-            texture.setPixels(motion.pixels, 0, DayNightWallpaper.W, 0, 0,
-                    DayNightWallpaper.W, DayNightWallpaper.H);
-            // SurfaceFlinger scales just the soft light layer. The clock, dock and skyline
-            // remain in the display-resolution window and do not redraw for each frame.
-            if (lightLayer != null && lightLayer.getSurface().isValid()) {
-                Canvas canvas = lightLayer.lockCanvas();
-                if (canvas != null) {
-                    try {
-                        canvas.drawBitmap(texture, 0, 0, null);
-                    } finally {
-                        lightLayer.unlockCanvasAndPost(canvas);
-                    }
+        frameTime = android.os.SystemClock.uptimeMillis();
+        if (started == 0) started = frameTime;
+        decoder.execute(drawFrame);
+    }
+
+    private void paintFrame() {
+        if (scenic) {
+            if (scene == null) scene = MotionScene.load(sceneDir, choice, false);
+            if (scene == null) {
+                stillFrame = DayNightWallpaper.preview(true);
+                root.post(finishFrame);
+                return;
+            }
+        } else {
+            motion.draw(DayNightWallpaper.AURORA.equals(choice), animate ? frameTime / 1000.0 : 0);
+            texture.setPixels(motion.pixels, 0, DayNightWallpaper.W, 0, 0, DayNightWallpaper.W, DayNightWallpaper.H);
+        }
+        if (lightLayer == null) {
+            stillFrame = texture;
+            if (scenic) {
+                stillFrame = Bitmap.createBitmap(MotionScene.WIDTH, MotionScene.HEIGHT, Bitmap.Config.ARGB_8888);
+                scene.draw(new Canvas(stillFrame), 0);
+                scene = null;
+            }
+        } else if (lightLayer.getSurface().isValid()) {
+            // Each surface uses only one canvas type for its entire lifetime.
+            Canvas canvas = scenic ? lightLayer.lockHardwareCanvas() : lightLayer.lockCanvas();
+            if (canvas != null) {
+                try {
+                    if (scenic) scene.draw(canvas, (frameTime - started) / 1000.0);
+                    else canvas.drawBitmap(texture, 0, 0, null);
+                } finally {
+                    lightLayer.unlockCanvasAndPost(canvas);
                 }
             }
-            root.post(() -> {
-                loading = false;
-                if (!active || closed) return;
-                if (night != DayNightWallpaper.night(choice, java.time.LocalTime.now(zone).getHour())) {
-                    renderFrame();
-                    return;
-                }
-                details.setNight(night);
-                if (lightLayer == null) image.invalidate();
-                else if (DayNightWallpaper.nativeMotion()) root.postOnAnimation(nextFrame);
-                else root.postDelayed(nextFrame, Math.max(1, start + 50 - android.os.SystemClock.uptimeMillis()));
-            });
-        });
+        }
+        root.post(finishFrame);
     }
+
+    private void presentFrame() {
+        loading = false;
+        if (closed) return;
+        if (stillFrame != null) {
+            image.setImageBitmap(stillFrame);
+            if (lightLayer != null) {
+                root.removeView(surface);
+                root.addView(image, 0, new FrameLayout.LayoutParams(-1, -1));
+            }
+            return;
+        }
+        if (!active) return;
+        if (scenic || DayNightWallpaper.nativeMotion()) root.postOnAnimation(nextFrame);
+        else root.postDelayed(nextFrame, Math.max(1, frameTime + 50 - android.os.SystemClock.uptimeMillis()));
+    }
+
     private WallpaperTone tone;
     private java.util.function.Consumer<WallpaperTone> onTone;
 
@@ -246,27 +283,28 @@ final class WallpaperPlayer {
                 ? WallpaperCaptions.read(files.get(0).getParentFile()) : Collections.emptyMap();
         caption = names.isEmpty() ? null : makeCaption(context, root);
         animate = config.animations && !config.reducedMotion;
-        motion = DayNightWallpaper.animated(choice) ? new DayNightWallpaper() : null;
+        scenic = MotionScene.matches(choice);
+        sceneDir = scenic ? Config.dir(context) : null;
+        boolean animated = DayNightWallpaper.animated(choice);
+        motion = animated && !scenic ? new DayNightWallpaper() : null;
         texture = motion == null ? null : Bitmap.createBitmap(DayNightWallpaper.W, DayNightWallpaper.H,
                 Bitmap.Config.ARGB_8888);
-        details = motion != null || DayNightWallpaper.dunes(choice)
-                ? new SceneDetails(context, motion != null) : null;
-        android.view.SurfaceView layer = motion != null && animate ? new android.view.SurfaceView(context) : null;
-        lightLayer = layer == null ? null : layer.getHolder();
+        details = !scenic && (animated || DayNightWallpaper.dunes(choice))
+                ? new SceneDetails(context, animated) : null;
+        surface = animated && animate ? new android.view.SurfaceView(context) : null;
+        lightLayer = surface == null ? null : surface.getHolder();
         if (lightLayer != null) {
             lightLayer.setFormat(android.graphics.PixelFormat.RGBA_8888);
-            lightLayer.setFixedSize(DayNightWallpaper.W, DayNightWallpaper.H);
+            lightLayer.setFixedSize(scenic ? MotionScene.WIDTH : DayNightWallpaper.W,
+                    scenic ? MotionScene.HEIGHT : DayNightWallpaper.H);
         }
-        if (details != null) {
-            if (texture != null) {
-                texture.setDensity(Bitmap.DENSITY_NONE);
-                if (layer == null) {
-                    image.setImageBitmap(texture);
-                    image.getDrawable().setFilterBitmap(true);
-                }
+        if (details != null || scenic) {
+            if (texture != null) texture.setDensity(Bitmap.DENSITY_NONE);
+            if (details != null) {
+                details.setNight(DayNightWallpaper.AURORA.equals(choice));
+                root.addView(details, 0, new FrameLayout.LayoutParams(-1, -1));
             }
-            root.addView(details, 0, new FrameLayout.LayoutParams(-1, -1));
-            if (motion != null) root.addView(layer == null ? image : layer, 0, new FrameLayout.LayoutParams(-1, -1));
+            if (animated) root.addView(surface == null ? image : surface, 0, new FrameLayout.LayoutParams(-1, -1));
             tone = new WallpaperTone((x,y) -> 0xff101426, width, height, width, height);
         } else if (config.wallpaperEnabled && !files.isEmpty()) {
             root.addView(image, 0, new FrameLayout.LayoutParams(
@@ -331,6 +369,8 @@ final class WallpaperPlayer {
 
     /** Drops the wallpaper texture when Home is hidden and Android asks the process to free memory. */
     void releaseForMemoryPressure() {
+        // Serialize the release with any frame still drawing. Resume decodes the scene again.
+        if (scenic && !active && !closed) decoder.execute(() -> scene = null);
         if (current == null) return;
         resetBackdrop();
         image.setImageDrawable(null);
@@ -364,7 +404,7 @@ final class WallpaperPlayer {
             updateDunes();
             return;
         }
-        if (motion != null) {
+        if (motion != null || scenic) {
             renderFrame();
             return;
         }

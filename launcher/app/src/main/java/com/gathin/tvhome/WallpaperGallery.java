@@ -128,7 +128,7 @@ final class WallpaperGallery extends Dialog {
     private final String choice, fixed;
     private final int active;
     private int page = -1;
-    private View target, rightScene;
+    private View target;
 
     private void enter() {
         if (target != null) target.requestFocus();
@@ -151,7 +151,7 @@ final class WallpaperGallery extends Dialog {
                 if (key == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) { enter(); return true; }
                 if (key == android.view.KeyEvent.KEYCODE_DPAD_LEFT) return true;
             } else if (key == android.view.KeyEvent.KEYCODE_BACK || key == android.view.KeyEvent.KEYCODE_DPAD_LEFT
-                    && (rightScene == null || !rightScene.hasFocus()) && (!grid.hasFocus() || grid.getSelectedItemPosition() % 3 == 0)) {
+                    && (getCurrentFocus() == null || !Boolean.TRUE.equals(getCurrentFocus().getTag())) && (!grid.hasFocus() || grid.getSelectedItemPosition() % 3 == 0)) {
                 tabs[page].requestFocus();
                 return true;
             }
@@ -191,41 +191,57 @@ final class WallpaperGallery extends Dialog {
     private void showPage(int index) {
         if (page == index) return;
         page = index;
-        target = rightScene = null;
+        target = null;
         for (int i=0; i<tabs.length; i++) tabs[i].setSelected(page==i);
         content.removeAllViews();
         content.addView(label(names[index],24),-1,dp(44));
         if (page < 2) {
             boolean still = page == 0;
-            content.addView(label("Choose one to keep, or switch both by local time",16),-1,dp(48));
-            LinearLayout pair = new LinearLayout(getContext());
-            for (int i=0; i<2; i++) {
-                boolean night = i == 1;
+            if (still) content.addView(label("Choose one to keep, or switch both by local time",16),-1,dp(48));
+            File dir = Config.dir(getContext());
+            String[] scenes = still ? new String[]{DayNightWallpaper.DUSK, DayNightWallpaper.GRAPHITE}
+                    : MotionScene.NAMES;
+            int count = 0, columns = still ? 2 : 3;
+            LinearLayout row = null;
+            for (String name : scenes) {
+                if (!MotionScene.installed(dir, name)) continue;
+                int col = count++ % columns;
+                if (col == 0) {
+                    row = new LinearLayout(getContext());
+                    row.setWeightSum(columns);
+                    content.addView(row,-1,dp(still ? 232 : 160));
+                }
                 LinearLayout column = new LinearLayout(getContext());
                 column.setOrientation(LinearLayout.VERTICAL);
-                column.setPadding(night ? dp(7) : 0,0,night ? 0 : dp(7),0);
+                column.setPadding(col > 0 ? dp(5) : 0, 0, col < columns-1 ? dp(5) : 0, 0);
                 ImageView preview = new ImageView(getContext());
                 preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 preview.setBackground(shape(0xff20202a,0,0));
                 preview.setClipToOutline(true);
-                column.addView(preview,-1,dp(162));
+                column.addView(preview,-1,dp(still ? 162 : 94));
                 decoder.execute(() -> {
-                    Bitmap bitmap = still ? Dunes.draw(night,480) : DayNightWallpaper.preview(night);
-                    content.post(() -> { if (page == index && isShowing()) preview.setImageBitmap(bitmap); });
+                    Bitmap bitmap;
+                    if (still) bitmap = Dunes.draw(DayNightWallpaper.GRAPHITE.equals(name),480);
+                    else if (MotionScene.matches(name)) {
+                        MotionScene scene = MotionScene.load(dir, name, true);
+                        if (scene == null) return;
+                        bitmap = Bitmap.createBitmap(320,180,Bitmap.Config.ARGB_8888);
+                        scene.draw(new android.graphics.Canvas(bitmap), 0);
+                    } else bitmap = DayNightWallpaper.preview(DayNightWallpaper.AURORA.equals(name));
+                    preview.post(() -> { if (page == index && isShowing()) preview.setImageBitmap(bitmap); });
                 });
                 column.addView(new View(getContext()),-1,dp(6));
-                String scene = still ? (night ? DayNightWallpaper.GRAPHITE : DayNightWallpaper.DUSK)
-                        : (night ? DayNightWallpaper.AURORA : DayNightWallpaper.LIQUID);
-                View option = sceneButton(scene, scene);
-                if (night) rightScene = option;
+                View option = sceneButton(name, name);
+                if (col > 0) option.setTag(Boolean.TRUE);
+                if (!still && target == null) target = option;
                 column.addView(option,-1,dp(46));
-                pair.addView(column,new LinearLayout.LayoutParams(0,-1,1));
+                row.addView(column,new LinearLayout.LayoutParams(0,-1,1));
             }
-            content.addView(pair,-1,dp(232));
-            View both = sceneButton(still ? WallpaperRotation.CHOICE_NONE : DayNightWallpaper.CHOICE,
-                    "Both  ·  Switch at 6 AM and 5 PM");
-            if (target == null) target = both;
-            content.addView(both,-1,dp(46));
+            if (still) {
+                View both = sceneButton(WallpaperRotation.CHOICE_NONE, "Both  ·  Switch at 6 AM and 5 PM");
+                if (target == null) target = both;
+                content.addView(both,-1,dp(46));
+            }
         } else if (grid.getCount()==0) {
             content.addView(label("No pictures available",16));
         } else if (page == 2) {
@@ -245,7 +261,7 @@ final class WallpaperGallery extends Dialog {
                 content.addView(row,slot);
             }
         }
-        if (page>=2) {
+        if (page>=1) {
             TextView hint = label("OK to apply   ·   Back to modes",14);
             hint.setGravity(Gravity.BOTTOM);
             content.addView(hint,-1,dp(38));

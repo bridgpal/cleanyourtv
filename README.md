@@ -1,67 +1,104 @@
 # Chromecast Home
 
-My personal fork of [CleanYourTV](https://github.com/Gathin23/cleanyourtv), based on version 3.8. I travel with a Chromecast and wanted the same six apps, a clock that follows me, and a home screen that stays quiet between trips.
+This is the launcher I use on my Chromecast with Google TV 4K. I started with [CleanYourTV 3.8](https://github.com/Gathin23/cleanyourtv) and built out the parts I use every day, from a six-app Apple TV–style dock to animated wallpapers, a fireplace shortcut and a clock that follows me when I travel.
 
-[Build and set up my version](docs/chromecast/README.md#reproduce-this-setup) · [Chromecast preset](docs/chromecast/preset.json) · [Original CleanYourTV README](README.upstream.md)
+[Build my setup](docs/chromecast/README.md#reproduce-this-setup) · [Agent setup](docs/chromecast/AGENT-SETUP.md) · [My preset](docs/chromecast/preset.json) · [Customize the icons](docs/chromecast/README.md#optional-logo-artwork) · [Original CleanYourTV guide](README.upstream.md)
 
-![Animated Aurora moving above the mountains and six-app dock on my Chromecast](docs/chromecast/aurora.webp)
+![Marine Reef running on my Chromecast with the clock, four shortcuts and six-app dock](docs/chromecast/reef.jpg)
 
-*Recorded on the Chromecast. The README preview loops at 20 fps. [See the updated home screen with the fireplace shortcut](docs/chromecast/aurora.jpg).*
+**Marine Reef** is what I have on Home now. A fresh install starts on **Aurora**. The [setup guide](docs/chromecast/README.md) covers the optional artwork, apps and remote settings that complete this setup.
 
-## First launch
+## A near-pixel-perfect Apple TV dock
 
-A fresh install opens on **Aurora** with [my six-app preset](docs/chromecast/preset.json) already built in. The gear keeps Appearance, System settings and dock editing handy. Launcher Settings stays [available for advanced changes](docs/chromecast/README.md#customize-the-setup) without taking up a menu slot.
+I measured the tile size, spacing and bottom margin against tvOS 27 screenshots. At 1080p each tile is 250 × 150 pixels. The focused icon grows **22%** in place. The other five stay put.
 
-## What I changed
+The detail I cared most about was the rounding at the ends. Focus **Apple TV** and only the left end extends 12 pixels toward the edge of the screen. Its corner radius tightens from 77 to 66 pixels to wrap the larger tile.
 
-### Apple TV dock
+![Apple TV focused, with the glass dock rounded around the first tile](docs/chromecast/dock-first.jpg)
 
-I measured the dock against tvOS 27 screenshots to reproduce the Apple TV look as closely as possible, down to the tile spacing, height above the bottom edge and rounding at each end. Focus an icon and it grows by 22% in place. Focus the first or last icon and only that end of the glass dock extends outward, with a tighter curve around the enlarged tile.
+Move across to **Tubi** and the right end does the same thing. The left end returns to its resting shape.
 
-Apple TV, YouTube, Prime Video, Hulu, Max and Tubi stay in one row. The glass tint and header contrast follow the wallpaper. I removed the greeting and the second row, and new installs stay off the dock.
+![Tubi focused, with the glass dock rounded around the last tile](docs/chromecast/dock-last.jpg)
 
-### Projectivy Icon Pack
+My row is **Apple TV · YouTube · Prime Video · Hulu · Max · Tubi**. I use 50% dock opacity, no greeting and no second row. New installs stay in the App Library. Under the gear, **Edit dock** replaces the app in a slot. **Reorder apps** lets you pick up a tile with OK, move it with the arrows and put it down with OK.
 
-I use the original-color logos from [SicMundus86’s Projectivy Icon Pack 1.1.9](https://github.com/SicMundus86/ProjectivyIconPack/releases) across the dock and App Library. This repo includes an [importer](docs/chromecast/import_logos.py) and [checksums for 18 logos](docs/chromecast/logos.json). The artwork comes from a separate download. [Follow the import instructions](docs/chromecast/README.md#optional-logo-artwork) to match the screenshots, or keep the apps’ own artwork.
+## Animated wallpapers
 
-### Rust wallpapers
+Open **Gear → Appearance → Animated wallpaper**. Press Right, choose a scene and press OK. Back returns to the sidebar. Animated wallpapers now keep one selection all day.
 
-Aurora and Liquid run locally without streaming video. In the [optional Rust build](docs/chromecast/README.md#rust-animation-build-for-32-bit-chromecast), a worker draws the moving light on its own surface so the clock, mountains and dock can stay sharp without being redrawn every frame.
+![Six animated wallpaper choices in the Appearance menu](docs/chromecast/animated-picker.jpg)
 
-On my Chromecast at 1080p, both wallpapers reached about 60 fps in short samples on an idle Home screen. I measured frame presentation times with Android’s SurfaceFlinger. The portable build uses Java and works without the Rust toolchain.
+These four scenes use a [small pack of local artwork](docs/chromecast/README.md#install-the-four-extra-scenes). The launcher draws the moving parts with Java and Android Canvas on a separate surface. The clock and dock stay sharp. Home stops drawing when another app covers it.
 
-### Travel and controls
-
-- **Fireplace.** The flame next to Wi-Fi opens [my fireplace video of choice](https://www.youtube.com/watch?v=2wYtJwDkKIk) directly in YouTube for Android TV.
-- **Hotel Wi-Fi.** Hold OK on the Wi-Fi icon to [open the captive portal or manage Google Cast](docs/chromecast/README.md#hotel-wi-fi). A short press still opens the usual network shortcut.
-- **Travel clock and weather.** The launcher shows the local time, date, temperature and conditions without changing the Chromecast’s system time zone.
-- **Home button.** With the Home button service enabled, a tap opens this launcher and a hold requests the Google TV dashboard. The stock redirect stays available as a fallback. A short or long press on the gear opens the same menu, with Appearance first.
-
-## Beyond the Dock
-
-The App Library shows what’s left after the dock. Streaming apps come first, including The Roku Channel. New installs get a **New** badge for seven days. A chevron beside the row title shows when more apps are offscreen. BrowseHere leads Utilities so I can sign in to hotel Wi-Fi. OK opens the app, and holding OK brings up options. [Pipes TV](https://github.com/TheWombRaider/pipes-tv) stays available as my screensaver without taking up a tile.
-
-![App Library with The Roku Channel marked New in Streaming](docs/chromecast/library.jpg)
-
-## Wallpaper picker
-
-I added a sidebar picker with thumbnail previews so I can change the background with the remote. Aurora now drifts 40% faster. Liquid keeps its original pace.
-
-1. On Home, select the **gear** and choose **Appearance**.
-2. Use **Up** and **Down** to browse modes. Press **Right** or **OK** to move into the choices.
-3. Highlight a scene or picture and press **OK** to apply it. **Back** returns to the sidebar without changing your selection.
-
-For **Default theme** or **Animated wallpaper**, choose one scene to keep it all day. **Both** switches to the daytime scene at 6 AM and the evening scene at 5 PM in the detected local time zone.
-
-| Default theme | Animated wallpaper |
+| Neon Harbor | Marine Reef |
 | --- | --- |
-| ![Dusk Dunes and Graphite Dunes in the picker](docs/chromecast/default-picker.jpg) | ![Liquid and Aurora in the picker](docs/chromecast/animated-picker.jpg) |
-| Dusk Dunes by day, Graphite Dunes by night | Liquid by day, Aurora by night |
-| ![Dusk Dunes on Home](docs/chromecast/dunes.jpg) | ![Liquid on Home](docs/chromecast/liquid.jpg) |
+| Rain falls over the bridge as traffic and city lights reflect on the water. | Schools of tropical fish swim past the coral at different depths. |
+| ![Neon Harbor on Home](docs/chromecast/neon-harbor.webp) | ![Marine Reef on Home](docs/chromecast/marine-reef.webp) |
+| **Night Train** | **Afterglow** |
+| A lit train crosses a viaduct through falling snow. | Birds glide over the mountains as the sunset shimmers on the lake. |
+| ![Night Train on Home](docs/chromecast/night-train.webp) | ![Afterglow on Home](docs/chromecast/afterglow.webp) |
 
-### Add your own pictures
+**Aurora** and **Liquid** are built in. My Chromecast uses the [optional Rust renderer](docs/chromecast/README.md#rust-animation-build-for-32-bit-chromecast) for these two. All six wallpapers work offline.
 
-The four built-in scenes work without any files. My personal wallpaper folder is excluded. To add a photo or illustration, connect one authorized TV over ADB, replace the example path with your image and run these commands on your computer.
+| Aurora | Liquid |
+| --- | --- |
+| ![Aurora moving above the mountain skyline](docs/chromecast/aurora.webp) | ![Liquid wallpaper on Home](docs/chromecast/liquid.jpg) |
+
+On my Chromecast running Android TV 14 at 1080p, each of the four new scenes and Aurora measured **59.94 fps** in short SurfaceFlinger samples with Home idle. The recordings above are smaller loops for the web. [See how I measured them](docs/chromecast/README.md#on-device-checks).
+
+## Day and night themes
+
+Under **Appearance → Default theme**, choose Dusk Dunes or Graphite Dunes. **Both** switches to Dusk Dunes at 6 AM and Graphite Dunes at 5 PM local time.
+
+| Default theme picker | Dusk Dunes on Home |
+| --- | --- |
+| ![Dunes choices including Both](docs/chromecast/default-picker.jpg) | ![Dusk Dunes behind the dock](docs/chromecast/dunes.jpg) |
+
+## Animated screensaver · 3D Pipes
+
+After 30 minutes of inactivity my Chromecast starts **3D Pipes**. The TV goes to sleep after three hours. Pipes runs as Android's system screensaver, independently of the Home wallpaper. I keep it out of the App Library.
+
+| Screenshot from my Chromecast | Animated preview |
+| --- | --- |
+| ![Green 3D Pipes against a black background](docs/chromecast/pipes.jpg) | ![3D Pipes preview recorded on the Chromecast](docs/chromecast/pipes.webp) |
+
+Credit goes to **[TheWombRaider](https://github.com/TheWombRaider/pipes-tv)** for 3D Pipes for Android TV. The [source](screensavers/pipes-tv) is pinned as a Git submodule. It retains the author's [MIT license](https://github.com/TheWombRaider/pipes-tv/blob/ccd27cca00dda54aec9fa05302f4316b7fdab420/LICENSE) and [third-party notices](https://github.com/TheWombRaider/pipes-tv/blob/ccd27cca00dda54aec9fa05302f4316b7fdab420/NOTICE). [Build and select Pipes](docs/chromecast/README.md#3d-pipes-screensaver).
+
+## Fire button
+
+Press the flame next to Wi-Fi to open [my fireplace video](https://www.youtube.com/watch?v=2wYtJwDkKIk) in YouTube for Android TV. It's a one-press shortcut for a fireplace on demand. It needs YouTube and an internet connection.
+
+![Fire button highlighted to the left of Wi-Fi, App Library and Settings](docs/chromecast/fireplace.jpg)
+
+## Icons and App Library
+
+I use **[SicMundus86’s Projectivy Icon Pack 1.1.9](https://github.com/SicMundus86/ProjectivyIconPack/releases)** for the original-color logos in the dock and library. The [importer](docs/chromecast/import_logos.py) matches [19 logos](docs/chromecast/logos.json), including JustWatch, from a local copy of the pack. No need to install Projectivy Launcher. You can also use your own transparent 320 × 180 PNGs, one per Android package. [Import the pack or replace one icon](docs/chromecast/README.md#optional-logo-artwork).
+
+The grid button opens the **App library**. The Streaming row includes The Roku Channel, Netflix and Pluto TV. BrowseHere leads Utilities for hotel Wi-Fi sign-in. New apps get a **New** badge for seven days. Press OK to launch or hold OK for options.
+
+![App library with JustWatch, BrowseHere and streaming apps](docs/chromecast/library.jpg)
+
+## Traveling with the Chromecast
+
+### Hotel Wi-Fi
+
+Press **Wi-Fi** to open network settings. Hold OK for [hotel sign-in, Google Cast settings and network shortcuts](docs/chromecast/README.md#hotel-wi-fi). I keep BrowseHere installed for captive portals.
+
+![Wi-Fi menu with Open captive portal, Google Cast and Network](docs/chromecast/wifi-menu.jpg)
+
+### Travel clock and weather
+
+The clock shows local time, date and Fahrenheit conditions without changing the Android clock. The [travel header](docs/chromecast/README.md#travel-clock-and-privacy) uses ipwho.is for the time zone and approximate location, then sends rounded coordinates to Open-Meteo.
+
+![Local time, date and snowy weather in the top left of Home](docs/chromecast/travel-clock.jpg)
+
+### Home button
+
+With the [Home button service](docs/chromecast/README.md#first-launch) enabled, I tap Home for my launcher and hold it for the Google TV dashboard. I keep stock Google TV available as a fallback.
+
+## Add your own pictures
+
+My personal photo collection stays off GitHub. To add your own photos, connect one authorized Chromecast over ADB and run the following from your computer.
 
 ```sh
 folder=/sdcard/Android/data/com.gathin.tvhome.personal/files/wallpapers
@@ -69,16 +106,20 @@ adb shell mkdir -p "$folder"
 adb push "/path/to/landscape.jpg" "$folder/"
 ```
 
-Reopen **Gear → Appearance → Pictures** to browse thumbnails. The picker reads up to 500 JPG, JPEG, PNG or WebP files directly in that folder, up to 10 MiB each. It skips subfolders.
+Open **Gear → Appearance → Pictures**. The picker reads up to 500 JPG, JPEG, PNG or WebP files, up to 10 MiB each. Under **Shuffle**, choose boot, return to Home or both. Select **Off · Keep current picture** to stop shuffling.
 
-Under **Shuffle**, choose to change pictures on boot, when returning from another app, or both. Select **Off · Keep current picture** to stop shuffling.
+![Shuffle options with Return to Home selected](docs/chromecast/shuffle.jpg)
 
-## Running this fork
+## Set up your own Chromecast
 
-I tested this build on a Chromecast with Google TV running Android TV 14 at 1080p. The personal package is `com.gathin.tvhome.personal`. The [setup guide](docs/chromecast/README.md) covers building, installing, customizing the preset and enabling the Home shortcut. Pipes TV and Button Mapper are separate apps.
+Follow the [build and installation guide](docs/chromecast/README.md#reproduce-this-setup) or give a coding agent this request.
 
-**Privacy** — My travel features add Internet access. While Home is active, the launcher uses ipwho.is to estimate the time zone and location, then sends rounded coordinates to Open-Meteo for weather. [How the travel clock handles location](docs/chromecast/README.md#travel-clock-and-privacy).
+> Set up https://github.com/bridgpal/cleanyourtv on my Chromecast. Read AGENTS.md and docs/chromecast/AGENT-SETUP.md. Back up my current setup, keep stock Home available and help me choose the dock apps, wallpaper, icons and screensaver.
 
-## Original project
+## Original CleanYourTV resources
 
-Thanks to [Gathin23 and the CleanYourTV contributors](https://github.com/Gathin23/cleanyourtv) for the launcher and TV tools. I’ve kept the [original README](README.upstream.md) for the upstream setup, device lists and documentation. Its offline-only description applies to the original launcher. [MIT license](LICENSE).
+The [upstream guide](README.upstream.md) covers the original launcher, device lists and cleanup tools. The [agent instructions](AGENTS.md) explain which procedure to use.
+
+- <a id="quick-start"></a>[Quick start](README.upstream.md#quick-start) · <a id="doing-it-by-hand"></a>[Manual setup](README.upstream.md#doing-it-by-hand) · <a id="the-launcher"></a>[Original launcher](README.upstream.md#the-launcher)
+- <a id="restoring-your-tv"></a>[Restore your TV](README.upstream.md#restoring-your-tv) · <a id="after-a-firmware-update"></a>[Firmware updates](README.upstream.md#after-a-firmware-update) · <a id="the-microphone-and-what-can-be-said-about-it"></a>[Microphone privacy](README.upstream.md#the-microphone-and-what-can-be-said-about-it)
+- <a id="questions-people-ask"></a>[FAQ](README.upstream.md#questions-people-ask) · <a id="contact"></a>[Contact](README.upstream.md#contact) · <a id="legal"></a>[Legal](README.upstream.md#legal)

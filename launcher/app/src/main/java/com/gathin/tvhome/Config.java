@@ -749,6 +749,14 @@ final class Config {
         // An on-TV wallpaper pick overrides the theme: a filename from the wallpapers/
         // collection, or "none". Unset means the theme decides (off by default).
         String wallpaperChoice = choices.getString(WALLPAPER_CHOICE_KEY, null);
+        // Retire the old animated pair without changing the scene visible at upgrade.
+        if (DayNightWallpaper.CHOICE.equals(wallpaperChoice)) {
+            String zone = ctx.getSharedPreferences("travel", 0).getString("zone", null);
+            int hour = java.time.LocalTime.now(zone == null ? java.time.ZoneId.systemDefault()
+                    : java.time.ZoneId.of(zone)).getHour();
+            wallpaperChoice = DayNightWallpaper.fixedChoice(wallpaperChoice, hour);
+            choices.edit().putString(WALLPAPER_CHOICE_KEY, wallpaperChoice).apply();
+        }
         List<File> chosen = WallpaperRotation.chosen(dir == null ? Collections.emptyList()
                 : WallpaperRotation.images(new File(dir, "wallpapers")), wallpaper, wallpaperChoice);
         if (chosen != null) {

@@ -63,7 +63,6 @@
     <string name="fireplace_video">Play fireplace on YouTube</string>
     <string name="wallpaper_state">Wallpaper: %1$s</string>
     <string name="fixed_wallpaper" translatable="false">Fixed picture</string>
-    <string name="liquid_aurora" translatable="false">Animated wallpaper</string>
     <string name="random_wallpaper" translatable="false">Shuffle</string>
     <string name="system_settings_label" translatable="false">System settings</string>
     <string name="dunes_label" translatable="false">Default theme</string>

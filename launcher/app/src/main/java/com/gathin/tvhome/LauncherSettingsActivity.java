@@ -272,7 +272,6 @@ public final class LauncherSettingsActivity extends Activity {
         String wallpaperCurrent = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         wallpaperChoice.setText(getString(R.string.wallpaper_state,
                 "none".equals(wallpaperCurrent) ? getString(R.string.dunes_label)
-                        : DayNightWallpaper.CHOICE.equals(wallpaperCurrent) ? getString(R.string.liquid_aurora)
                         : WallpaperRotation.randomChoice(wallpaperCurrent) ? getString(R.string.random_wallpaper)
                                 + " · " + getString(WallpaperGallery.modeLabel(wallpaperCurrent))
                         : DayNightWallpaper.dunes(wallpaperCurrent) || DayNightWallpaper.animated(wallpaperCurrent) ? wallpaperCurrent

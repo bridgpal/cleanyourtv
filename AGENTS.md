@@ -1,14 +1,13 @@
 # AGENTS.md
 
-Instructions for coding agents (Claude Code, Codex, Gemini CLI, Cursor, Copilot, DeepSeek Harness and
-others) working in this repository. People should start with [README.md](README.md) and
-[CONTRIBUTING.md](CONTRIBUTING.md); this file repeats their rules in the form an agent needs, and links
-to them for the detail.
+Coding agents should use the table below. People can start with [README.md](README.md) and
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## First: which job are you doing?
 
 | You were asked to | Do this |
 |---|---|
+| Install this fork’s Chromecast Home | Follow [the setup checklist](docs/chromecast/AGENT-SETUP.md) and device safeguards below. |
 | Clean up a TV: debloat it, install the launcher, push a theme | Read [PROMPT.md](PROMPT.md) and follow it exactly, on the real TV. Use the tools in `tools/` and the launcher in `launcher/` rather than writing new ones; the only file you need to change is `launcher/app/src/main/res/values/config.xml`, or a theme's `config.json`, for this TV. Do not edit the repo's docs, tests or other code, and do not open issues or pull requests unless the person asks you to. |
 | Change this repo: a TV list, a fix, a translation, a theme, docs | Skip the next section and read on from [Repo map](#repo-map). |
 
