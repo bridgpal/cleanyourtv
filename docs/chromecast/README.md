@@ -115,6 +115,8 @@ A clean install starts with **Aurora** all day, six dock slots, 50% dock opacity
 
 **Home shortcut.** Enable the Home button accessibility service in Android settings if you want it to intercept Home. The preset maps a tap to the launcher and a hold to the Google TV dashboard, with the stock redirect as a fallback. Test both on the physical remote. Keep Google TV available. [Pipes TV](https://github.com/TheWombRaider/pipes-tv) and Button Mapper are separate apps.
 
+**Back shortcut.** On the personal launcher’s Home screen, press Back to start Android’s selected screensaver immediately. Back still dismisses menus and ends dock editing. This shortcut leaves the system idle timer alone. If a theme sets `back_opens_clock`, the launcher’s clock takes priority. The clock is also the fallback when neither system shortcut is available.
+
 ### Customize the setup
 
 The gear keeps Appearance, System settings and dock editing available. Launcher Settings is hidden from the gear and quick settings menus. For one-time access, an agent or developer can open the panel directly on an authorized device.

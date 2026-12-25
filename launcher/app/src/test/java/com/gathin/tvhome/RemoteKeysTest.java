@@ -163,6 +163,12 @@ public class RemoteKeysTest {
         assertFalse(RemoteKeys.isAction("Mute"));
     }
 
+    @Test public void screensaverStaysInHomeTaskUnlessStartedByAService() {
+        assertEquals(0, RemoteKeys.screensaverFlags(true));
+        assertEquals(android.content.Intent.FLAG_ACTIVITY_NEW_TASK, RemoteKeys.screensaverFlags(false));
+        assertEquals(0, RemoteKeys.globalAction("screensaver", 34));
+    }
+
     @Test public void globalActions() {
         assertEquals(AccessibilityService.GLOBAL_ACTION_BACK, RemoteKeys.globalAction("back", 26));
         assertEquals(AccessibilityService.GLOBAL_ACTION_HOME, RemoteKeys.globalAction("home", 26));

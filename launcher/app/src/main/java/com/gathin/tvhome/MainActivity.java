@@ -1886,8 +1886,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        // Home screen: Back goes nowhere, unless back_opens_clock is on.
+        // Handle only an unconsumed Back on Home. Popups, edit mode and
+        // streaming apps keep their own Back behavior.
+        if (!resumed || !hasWindowFocus() || reordering || openPopup != null || appLibrary != null) return;
         if (backOpensClock) startActivity(new Intent(this, ClockActivity.class));
+        else if ("com.gathin.tvhome.personal".equals(BuildConfig.APPLICATION_ID))
+            RemoteKeys.launch(this, "screensaver");
     }
 
     // ---- glass highlight -------------------------------------------------------------------------

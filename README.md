@@ -60,7 +60,7 @@ Under **Appearance → Default theme**, choose Dusk Dunes or Graphite Dunes. **B
 
 ## Animated screensaver · 3D Pipes
 
-After 30 minutes of inactivity my Chromecast starts **3D Pipes**. The TV goes to sleep after three hours. Pipes runs as Android's system screensaver, independently of the Home wallpaper. I keep it out of the App Library.
+Press **Back** on Home to start the screensaver selected in Android settings. Press **Back** again to return to the dock. My Chromecast runs **3D Pipes** and also starts it automatically after 30 minutes of inactivity. The TV goes to sleep after three hours. Pipes runs as Android's system screensaver, independently of the Home wallpaper. I keep it out of the App Library.
 
 | Screenshot from my Chromecast | Animated preview |
 | --- | --- |

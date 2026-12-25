@@ -416,9 +416,12 @@ final class RemoteKeys {
                 Intent dream = new Intent(Intent.ACTION_MAIN)
                         .setClassName("com.android.systemui", "com.android.systemui.Somnambulator");
                 // Some Google TV 14 devices expose the native screensaver through the SLEEP action.
-                if (!start(ctx, dream)
-                        && !start(ctx, new Intent("com.google.android.pano.action.SLEEP"))) {
-                    start(ctx, new Intent(ctx, ClockActivity.class));
+                // Android TV Settings owns the Pano action. NEW_TASK can uncover
+                // an old Settings screen after the dream exits. Keep Home underneath.
+                int flags = screensaverFlags(ctx instanceof android.app.Activity);
+                if (!start(ctx, dream, flags)
+                        && !start(ctx, new Intent("com.google.android.pano.action.SLEEP"), flags)) {
+                    start(ctx, new Intent(ctx, ClockActivity.class), flags);
                 }
                 break;
             case "settings":
@@ -437,9 +440,17 @@ final class RemoteKeys {
         return true;
     }
 
+    static int screensaverFlags(boolean fromActivity) {
+        return fromActivity ? 0 : Intent.FLAG_ACTIVITY_NEW_TASK;
+    }
+
     private static boolean start(Context ctx, Intent intent) {
+        return start(ctx, intent, Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    private static boolean start(Context ctx, Intent intent, int flags) {
         try {
-            ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            ctx.startActivity(intent.addFlags(flags));
             return true;
         } catch (ActivityNotFoundException | SecurityException ignored) {
             return false;
