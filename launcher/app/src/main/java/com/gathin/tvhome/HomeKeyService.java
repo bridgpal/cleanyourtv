@@ -87,6 +87,8 @@ public class HomeKeyService extends AccessibilityService {
     private long powerOnUntil;
     /** home_long_press_home: this service takes every Home press, held ones included. */
     private boolean homeLongPressHome;
+    private boolean dreaming;
+    private BroadcastReceiver dreamReceiver;
     /** app_keys "front:" entries; the package in front goes to RemoteKeys.frontPackage, for both helpers. */
     private Map<Integer, String> frontAppKeys = Collections.emptyMap();
     private Map<Integer, String> frontAppScancodes = Collections.emptyMap();
@@ -156,6 +158,7 @@ public class HomeKeyService extends AccessibilityService {
         RemoteKeys.release(this);
         stopWaitingForUnlock();
         if (screenOnReceiver != null) unregisterReceiver(screenOnReceiver);
+        if (dreamReceiver != null) unregisterReceiver(dreamReceiver);
         if (standbyExit != null) {
             try {
                 unregisterReceiver(standbyExit);
@@ -212,6 +215,16 @@ public class HomeKeyService extends AccessibilityService {
         appScancodes = RemoteKeys.parseAppScancodes(config.appKeys);
         RemoteKeys.applyKeyFilter(this, config.keyFilter);
         homeLongPressHome = config.homeLongPressHome;
+        if (Config.PERSONAL && homeLongPressHome && dreamReceiver == null) {
+            dreamReceiver = new BroadcastReceiver() {
+                @Override public void onReceive(Context context, Intent intent) {
+                    dreaming = Intent.ACTION_DREAMING_STARTED.equals(intent.getAction());
+                }
+            };
+            IntentFilter filter = new IntentFilter(Intent.ACTION_DREAMING_STARTED);
+            filter.addAction(Intent.ACTION_DREAMING_STOPPED);
+            registerReceiver(dreamReceiver, filter);
+        }
         frontAppKeys = RemoteKeys.parseFrontAppKeys(config.appKeys);
         frontAppScancodes = RemoteKeys.parseFrontAppScancodes(config.appKeys);
         boolean watchFront = !frontAppKeys.isEmpty() || !frontAppScancodes.isEmpty();
@@ -335,7 +348,15 @@ public class HomeKeyService extends AccessibilityService {
                 RemoteKeys.handle(this, event, null, hold);
                 if (RemoteKeys.held(event)) return true;
             }
-            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) openHome();
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                // A consumed Home key never reaches the dream. Just starting Home
+                // can leave it underneath Pipes, so dismiss the dream first.
+                if (dreaming) {
+                    dreaming = false;
+                    performGlobalAction(GLOBAL_ACTION_BACK);
+                }
+                openHome();
+            }
             return true;
         }
         if (event.getKeyCode() == KeyEvent.KEYCODE_HOME && !stockHome.isEmpty()) {
@@ -633,7 +654,7 @@ public class HomeKeyService extends AccessibilityService {
      *  one). A Home intent would then put this launcher in the home task and make it the home process, and from
      *  Android 10 the stock launcher, no longer exempt from the limits on background activity starts, can't open
      *  apps for the remote's YouTube and Netflix buttons (#1274). openHome starts it like an app instead:
-     *  CATEGORY_HOME without ACTION_MAIN is not a Home intent, but still sends MainActivity back to the first tile.
+     *  CATEGORY_HOME without ACTION_MAIN is not a Home intent, but still identifies a Home press to MainActivity.
      *  A MainActivity already in the home task, as the install scripts' first start leaves it, is reused as it is
      *  until that task goes (a restart or a reinstall). With this launcher or Android's chooser as Home, openHome
      *  keeps the Home intent. */

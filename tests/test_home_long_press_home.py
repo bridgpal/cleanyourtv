@@ -27,6 +27,7 @@ def read(relative):
 CONFIG_XML = read("launcher/app/src/main/res/values/config.xml")
 CONFIG_JAVA = read("launcher/app/src/main/java/com/gathin/tvhome/Config.java")
 HOME_KEY = read("launcher/app/src/main/java/com/gathin/tvhome/HomeKeyService.java")
+MAIN = read("launcher/app/src/main/java/com/gathin/tvhome/MainActivity.java")
 REMOTE_KEYS = read("launcher/app/src/main/java/com/gathin/tvhome/RemoteKeys.java")
 THEMES_README = read("themes/README.md")
 TROUBLE = read("docs/TROUBLESHOOTING.md")
@@ -53,8 +54,18 @@ class TestHomeLongPressHomeWiring(unittest.TestCase):
                         "the switch must come first: redirectHomeKey passes a held press on to Android")
         block = HOME_KEY[takes:redirect]
         self.assertIn('return true', block, "the Home key must be consumed, or Android still sees the hold")
-        self.assertRegex(block, r'ACTION_UP\s*&&\s*!event\.isCanceled\(\)\)\s*openHome\(\)',
-                         "Home must open on release, once per press")
+        self.assertEqual(block.count('openHome()'), 1, "Home must open once per press")
+        code = ' '.join(line.strip() for line in block.splitlines() if not line.strip().startswith('//'))
+        self.assertIn('if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) { '
+                      'if (dreaming) { dreaming = false; performGlobalAction(GLOBAL_ACTION_BACK); } '
+                      'openHome(); }', code,
+                      "Only an uncancelled Home release should dismiss an active dream and open Home")
+
+    def test_personal_home_keeps_the_dock_selection(self):
+        block = MAIN.split('protected void onNewIntent(Intent intent) {', 1)[1].split('\n    }', 1)[0]
+        guard = block.index('if (Config.PERSONAL) return;')
+        for reset in ('grid.scrollToPosition(0)', 'lastFocused = 0', 'lastFocusedKey ='):
+            self.assertLess(guard, block.index(reset), "Home must preserve the selected app and slot")
 
     def test_a_hold_only_app_keys_entry_runs_on_a_held_press_and_a_tap_still_opens_home(self):
         # "hold:KEYCODE_HOME:notifications" beside the switch: RemoteKeys must not take the press (a hold-only entry

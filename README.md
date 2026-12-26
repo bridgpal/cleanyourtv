@@ -60,7 +60,7 @@ Under **Appearance → Default theme**, choose Dusk Dunes or Graphite Dunes. **B
 
 ## Animated screensaver · 3D Pipes
 
-Press **Back** on Home to start the screensaver selected in Android settings. Press **Back** again to return to the dock. My Chromecast runs **3D Pipes** and also starts it automatically after 30 minutes of inactivity. The TV goes to sleep after three hours. Pipes runs as Android's system screensaver, independently of the Home wallpaper. I keep it out of the App Library.
+Press **Back** on Home to start the screensaver selected in Android settings. Press **Back** again or tap **Home** with the Home button service enabled to return to the dock. My Chromecast runs **3D Pipes** and also starts it automatically after 30 minutes of inactivity. The TV goes to sleep after three hours. Pipes runs as Android's system screensaver, independently of the Home wallpaper. I keep it out of the App Library.
 
 | Screenshot from my Chromecast | Animated preview |
 | --- | --- |
@@ -98,7 +98,7 @@ The clock shows local time, date and Fahrenheit conditions without changing the 
 
 ### Home button
 
-With the [Home button service](docs/chromecast/README.md#first-launch) enabled, I tap Home for my launcher and hold it for the Google TV dashboard. I keep stock Google TV available as a fallback.
+With the [Home button service](docs/chromecast/README.md#first-launch) enabled, I tap Home for my launcher and hold it for the Google TV dashboard. The dock keeps the last app selected. If I open HBO Max and tap Home, HBO Max is still highlighted. I keep stock Google TV available as a fallback.
 
 ## Add your own pictures
 

@@ -471,6 +471,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // A streaming app may have needed enough memory for Android to reclaim our process.
+        if (Config.PERSONAL && savedInstanceState != null) {
+            lastFocused = savedInstanceState.getInt("dockSlot", lastFocused);
+            lastFocusedKey = savedInstanceState.getString("dockKey", lastFocusedKey);
+        }
         setContentView(R.layout.activity_main);
         density = getResources().getDisplayMetrics().density;
         // config.xml, overlaid by config.json from a pushed theme (see Config and tools/theme.sh).
@@ -1116,11 +1121,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return true;
     }
 
-    /**
-     * Home pressed while Home is already in front: singleTask delivers it here, then onResume runs.
-     * Back to the top with the first dock tile focused, like the stock launcher. Back from an app
-     * never comes this way, so returning to the app you left from is unchanged (#118).
-     */
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (Config.PERSONAL) {
+            state.putInt("dockSlot", lastFocused);
+            state.putString("dockKey", lastFocusedKey);
+        }
+    }
+
+    // singleTask delivers Home here both from another app and when Home is already in front.
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -1129,6 +1139,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (openInputsIfAsked(intent)) return;
         if (intent == null || !intent.hasCategory(Intent.CATEGORY_HOME)) return;
         if (gameDay != null && !stopped) gameDay.read();
+        // onResume already restores the selected app by key after onStop. A second
+        // Home intent (including a stock launcher redirect) must not overwrite it.
+        if (Config.PERSONAL) return;
         grid.scrollToPosition(0);
         lastFocused = 0;
         lastFocusedKey = adapter.getItemCount() > 0 ? adapter.keyAt(0) : null;
@@ -1890,7 +1903,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // streaming apps keep their own Back behavior.
         if (!resumed || !hasWindowFocus() || reordering || openPopup != null || appLibrary != null) return;
         if (backOpensClock) startActivity(new Intent(this, ClockActivity.class));
-        else if ("com.gathin.tvhome.personal".equals(BuildConfig.APPLICATION_ID))
+        else if (Config.PERSONAL)
             RemoteKeys.launch(this, "screensaver");
     }
 

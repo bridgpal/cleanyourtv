@@ -113,7 +113,7 @@ Use the explicit activity command above for manual launches on a Chromecast that
 
 A clean install starts with **Aurora** all day, six dock slots, 50% dock opacity, the system clock format, animations and advanced effects. Missing apps leave space for you to edit the dock. Existing installs keep their saved wallpaper and layout. An external `config.json` takes precedence over the bundled preset.
 
-**Home shortcut.** Enable the Home button accessibility service in Android settings if you want it to intercept Home. The preset maps a tap to the launcher and a hold to the Google TV dashboard, with the stock redirect as a fallback. Test both on the physical remote. Keep Google TV available. [Pipes TV](https://github.com/TheWombRaider/pipes-tv) and Button Mapper are separate apps.
+**Home shortcut.** Enable the Home button accessibility service in Android settings if you want it to intercept Home. The preset maps a tap to the launcher and a hold to the Google TV dashboard, with the stock redirect as a fallback. Test both on the physical remote. Open an app from the dock and tap Home. The same icon should still be selected. Press Back to start the screensaver, then tap Home once to dismiss it and check the selection again. Keep Google TV available. [Pipes TV](https://github.com/TheWombRaider/pipes-tv) and Button Mapper are separate apps.
 
 **Back shortcut.** On the personal launcher’s Home screen, press Back to start Android’s selected screensaver immediately. Back still dismisses menus and ends dock editing. This shortcut leaves the system idle timer alone. If a theme sets `back_opens_clock`, the launcher’s clock takes priority. The clock is also the fallback when neither system shortcut is available.
 

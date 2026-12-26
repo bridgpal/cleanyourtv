@@ -38,6 +38,7 @@ import java.util.function.Supplier;
  */
 final class Config {
     private static final String TAG = "TvHome.Config";
+    static final boolean PERSONAL = "com.gathin.tvhome.personal".equals(BuildConfig.APPLICATION_ID);
     static final String FILE_NAME = "config.json";
     static final String WALLPAPER_NAME = "wallpaper.jpg";
     static final String SETTINGS_NAME = "launcher_settings";
