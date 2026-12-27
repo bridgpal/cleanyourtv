@@ -388,18 +388,30 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             handler.post(() -> { updateWifiLabel(); travel.refresh(); });
         }
 
-        /** wifi_status_warnings follows validation; signal-strength updates also land here, so skip those. */
-        private boolean lastValidated;
+        // Ignore signal-strength events, but include losing validation on the same Wi-Fi.
+        private TravelState.Link lastLink;
 
         @Override
         public void onCapabilitiesChanged(@NonNull Network network, @NonNull NetworkCapabilities caps) {
             boolean validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
             // open_on_start_network_wait: the boot's app opens on the first validated network.
-            if (validated && !lastValidated) handler.post(() -> travel.refresh());
             if (validated && startPending != null) handler.post(openWhenOnline);
-            if (validated == lastValidated) return;
-            lastValidated = validated;
+            TravelState.Link link = TravelState.classify(validated,
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL));
+            if (link == lastLink) return;
+            lastLink = link;
+            handler.post(() -> travel.refresh());
             if (wifiNoInternetTint != null) handler.post(MainActivity.this::updateWifiLabel);
+        }
+    };
+    // A captive Wi-Fi network may never be the default until the guest signs in.
+    private final ConnectivityManager.NetworkCallback portalCallback = new ConnectivityManager.NetworkCallback() {
+        @Override public void onAvailable(@NonNull Network network) {
+            handler.post(() -> travel.refresh());
+        }
+
+        @Override public void onLost(@NonNull Network network) {
+            handler.post(() -> travel.refresh());
         }
     };
     /** Shows the Inputs pill once the TV registers an input: at boot HDMI inputs can appear after Home is shown. */
@@ -446,6 +458,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         public void onReceive(Context context, Intent intent) {
             updateClockVisibility();
             clockRefresh.start();   // the wall clock was set: line the redraw up with the new minute
+            travel.onClockChanged();
         }
     };
     /** Keeps the Home clocks moving on Android before 12 when the firmware stops ACTION_TIME_TICK (see ClockRefresh). */
@@ -1051,6 +1064,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (cm != null) {
             cm.registerDefaultNetworkCallback(networkCallback);
             cm.registerNetworkCallback(new NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
+                    .build(), portalCallback);
+            cm.registerNetworkCallback(new NetworkRequest.Builder()
                     .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
                     .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
                     .build(), vpnCallback);
@@ -1533,6 +1550,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (tim != null) tim.unregisterCallback(inputCallback);
         if (cm != null) {
             cm.unregisterNetworkCallback(networkCallback);
+            cm.unregisterNetworkCallback(portalCallback);
             cm.unregisterNetworkCallback(vpnCallback);
         }
     }

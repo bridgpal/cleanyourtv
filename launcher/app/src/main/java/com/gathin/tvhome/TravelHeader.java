@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -13,14 +15,14 @@ import android.widget.TextView;
 
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.Locale;
-import java.util.Objects;
+import java.util.TimeZone;
 import java.util.function.Consumer;
 
 /** Personal Home only. The system zone and clock are never changed. */
@@ -33,16 +35,15 @@ final class TravelHeader {
     private final Consumer<ZoneId> zoneChanged;
     private final Runnable refreshTask = this::refresh;
     private boolean active;
-    private Network network;
-    private long next;
-    private int generation;
-    private static final long MINUTE = 60_000L;
-    private static final long FRESH = 30 * MINUTE;
+    private final TravelState state = new TravelState();
+    private boolean firstCheck = true;
+    private boolean clockSynced;
+    private ZoneId zone;
     private final int boot;
 
     TravelHeader(Activity activity, Consumer<ZoneId> zoneChanged) {
         this.zoneChanged = zoneChanged;
-        connectivity = activity.getSystemService(ConnectivityManager.class);
+        connectivity = activity.getApplicationContext().getSystemService(ConnectivityManager.class);
         prefs = activity.getSharedPreferences("travel", 0);
         boot = android.provider.Settings.Global.getInt(activity.getContentResolver(),
                 android.provider.Settings.Global.BOOT_COUNT, -1);
@@ -53,16 +54,24 @@ final class TravelHeader {
 
     void start() {
         active = true;
-        applyZone(ZoneId.of(prefs.getString("zone", ZoneId.systemDefault().getId())));
+        ZoneId fallback = ZoneId.systemDefault();
+        try {
+            applyZone(ZoneId.of(prefs.getString("zone", fallback.getId())));
+        } catch (DateTimeException invalidZone) {
+            applyZone(fallback);
+        }
+        clockSynced = clockMatchesNetwork();
         refresh();
     }
 
     void stop() {
         active = false;
+        state.cancel();
         main.removeCallbacks(refreshTask);
     }
 
     private void applyZone(ZoneId zone) {
+        this.zone = zone;
         for (TextClock clock : clocks) clock.setTimeZone(zone.getId());
         zoneChanged.accept(zone);
     }
@@ -71,34 +80,89 @@ final class TravelHeader {
         return boot >= 0 && boot == savedBoot && network == savedNetwork && until > now;
     }
 
-    void refresh() {
+    // Android 13+ exposes its last network sync without making another network request.
+    private static boolean clockMatchesNetwork() {
+        if (Build.VERSION.SDK_INT < 33) return true;
+        try {
+            long time = SystemClock.currentNetworkTimeClock().millis();
+            return Math.abs(time - System.currentTimeMillis()) < 60_000;
+        } catch (DateTimeException unavailable) {
+            return false;
+        }
+    }
+
+    void onClockChanged() {
+        state.clockChanged();
         if (!active) return;
-        main.removeCallbacks(refreshTask);
-        Network current = connectivity.getActiveNetwork();
-        if (!Objects.equals(current, network)) {
-            network = current;
-            generation++;
-            next = 0;
-            weather.setVisibility(View.GONE);
-            // Network handles can be reused after a reboot. Cache only the displayed
-            // conditions, never the response body, public IP or coordinates.
-            long until = prefs.getLong("until", 0);
-            if (current != null && fresh(boot, prefs.getInt("boot", -1), current.getNetworkHandle(),
-                    prefs.getLong("network", 0), SystemClock.elapsedRealtime(), until)) {
-                next = until;
-                weather.setText(prefs.getString("conditions", ""));
-                weather.setVisibility(View.VISIBLE);
+        clockSynced = clockMatchesNetwork();
+        refresh();
+    }
+
+    private static boolean has(NetworkCapabilities caps, int capability) {
+        return caps != null && caps.hasCapability(capability);
+    }
+
+    private TravelState.Link connection(Network current) {
+        NetworkCapabilities caps = current == null ? null : connectivity.getNetworkCapabilities(current);
+        boolean online = has(caps, NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        boolean portal = has(caps, NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL);
+        // A hotel network can be waiting for login before it becomes the default route.
+        if (!online && !portal) {
+            for (Network candidate : connectivity.getAllNetworks()) {
+                NetworkCapabilities other = connectivity.getNetworkCapabilities(candidate);
+                if (has(other, NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
+                        && other.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                    portal = true;
+                    break;
+                }
             }
         }
-        if (current == null) return;
-        long wait = next - SystemClock.elapsedRealtime();
-        if (wait > 0) {
-            main.postDelayed(refreshTask, wait);
-            return;
+        return TravelState.classify(online, portal);
+    }
+
+    void refresh() {
+        if (!active && firstCheck) return;
+        main.removeCallbacks(refreshTask);
+        Network current = connectivity.getActiveNetwork();
+        TravelState.Link link = connection(current);
+        long handle = current == null ? 0 : current.getNetworkHandle();
+        long now = SystemClock.elapsedRealtime();
+        if (state.observe(handle, link, now)) {
+            long until = prefs.getLong("until", 0);
+            if (firstCheck && link == TravelState.Link.ONLINE && fresh(boot, prefs.getInt("boot", -1),
+                    handle, prefs.getLong("network", 0), now, until)) {
+                state.restore(prefs.getString("conditions", ""), until);
+            } else if (until != 0) {
+                // Never restore a pre-login forecast after a portal or an interrupted connection.
+                prefs.edit().remove("until").remove("conditions").remove("network").apply();
+            }
+            firstCheck = false;
         }
-        int request = ++generation;
-        next = SystemClock.elapsedRealtime() + MINUTE;
-        new Thread(() -> fetch(current, request), "TravelHeader").start();
+        if (!active) return;
+        render(now);
+        long wait = state.waitMillis(now);
+        if (wait > 0) main.postDelayed(refreshTask, wait);
+        if (wait == 0 && current != null) {
+            int request = state.begin();
+            new Thread(() -> fetch(current, request), "TravelHeader").start();
+        }
+    }
+
+    private void render(long now) {
+        TimeZone tz = TimeZone.getTimeZone(zone);
+        String label = tz.getDisplayName(tz.inDaylightTime(new java.util.Date()), TimeZone.SHORT, Locale.US);
+        String line = state.line(now, clockSynced, label);
+        weather.setText(line);
+        weather.setVisibility(line.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private boolean accept(Network source, int request) {
+        if (!active || !state.pending(request)) return false;
+        if (source.equals(connectivity.getActiveNetwork()) && connection(source) == TravelState.Link.ONLINE)
+            return true;
+        state.cancel();
+        refresh();
+        return false;
     }
 
     private void fetch(Network source, int request) {
@@ -108,13 +172,16 @@ final class TravelHeader {
             if (!place.getBoolean("success")) throw new java.io.IOException();
             ZoneId zone = ZoneId.of(place.getJSONObject("timezone").getString("id"));
             main.post(() -> {
-                if (request != generation || !source.equals(connectivity.getActiveNetwork())) return;
+                if (!accept(source, request)) return;
                 prefs.edit().putString("zone", zone.getId()).apply();
                 applyZone(zone);
+                state.confirmZone();
+                render(SystemClock.elapsedRealtime());
             });
             String url = String.format(Locale.US, "https://api.open-meteo.com/v1/forecast"
                     + "?latitude=%.2f&longitude=%.2f&current=temperature_2m,weather_code&temperature_unit=fahrenheit",
                     place.getDouble("latitude"), place.getDouble("longitude"));
+            if (!state.pending(request)) return;
             JSONObject conditions = get(source, url).getJSONObject("current");
             line = Math.round(conditions.getDouble("temperature_2m")) + "°F  ·  "
                     + description(conditions.getInt("weather_code"));
@@ -123,10 +190,9 @@ final class TravelHeader {
         }
         String result = line;
         main.post(() -> {
-            if (request != generation || !source.equals(connectivity.getActiveNetwork())) return;
-            weather.setText(result);
-            weather.setVisibility(result.isEmpty() ? View.GONE : View.VISIBLE);
-            next = SystemClock.elapsedRealtime() + (result.isEmpty() ? 2 * MINUTE : FRESH);
+            if (!accept(source, request)) return;
+            if (!clockSynced) clockSynced = clockMatchesNetwork();
+            long next = state.finish(result, SystemClock.elapsedRealtime());
             if (!result.isEmpty()) prefs.edit().putString("conditions", result)
                     .putInt("boot", boot).putLong("network", source.getNetworkHandle())
                     .putLong("until", next).apply();
@@ -139,11 +205,16 @@ final class TravelHeader {
         connection.setConnectTimeout(5000);
         connection.setReadTimeout(7000);
         connection.setUseCaches(false);
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                connection.getInputStream(), StandardCharsets.UTF_8))) {
+        connection.setInstanceFollowRedirects(false);
+        try (InputStreamReader reader = new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8)) {
+            if (connection.getResponseCode() != 200) throw new java.io.IOException();
             StringBuilder body = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) body.append(line);
+            char[] buffer = new char[1024];
+            int count;
+            while ((count = reader.read(buffer)) != -1) {
+                if (body.length() + count > 32_768) throw new java.io.IOException();
+                body.append(buffer, 0, count);
+            }
             return new JSONObject(body.toString());
         } finally {
             connection.disconnect();

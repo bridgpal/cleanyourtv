@@ -94,7 +94,7 @@ Press **Wi-Fi** to open network settings. Hold OK for [hotel sign-in, Google Cas
 
 ### Travel clock and weather
 
-The clock shows local time, date and Fahrenheit conditions without changing the Android clock. The [travel header](docs/chromecast/README.md#travel-clock-and-privacy) uses ipwho.is for the time zone and approximate location, then sends rounded coordinates to Open-Meteo.
+The clock shows local time, date and Fahrenheit conditions without changing Android’s clock or time zone. When Android detects a captive portal, **Sign in to hotel Wi-Fi** replaces the weather. Choose **Wi-Fi → Hotel sign-in**. Once Android confirms internet access, the [travel header](docs/chromecast/README.md#travel-clock-and-privacy) checks the time zone and weather again.
 
 ![Local time, date and snowy weather in the top left of Home](docs/chromecast/travel-clock.jpg)
 

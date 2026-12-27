@@ -43,7 +43,13 @@ Press the Wi-Fi icon for the usual network shortcut. Hold OK on it for three opt
 
 ## Travel clock and privacy
 
-This build uses the Internet while Home is active. [TravelHeader](../../launcher/app/src/main/java/com/gathin/tvhome/TravelHeader.java) asks [ipwho.is](https://ipwho.is/) for a time zone and approximate coordinates based on the public IP. It sends coordinates rounded to two decimal places to [Open-Meteo](https://open-meteo.com/) for current conditions in Fahrenheit. The clock falls back to its saved time zone or the device setting. It leaves Android's time zone unchanged. A VPN can affect the detected location. Home caches the displayed weather for up to 30 minutes across launcher restarts on the same network and boot. The cache stores the weather text, an expiry time, the boot count and Android’s network handle. It does not save coordinates or an IP address.
+The line below the clock follows Android’s connection status. **Sign in to hotel Wi-Fi** means Android detected a captive portal, including when a login expires. Press **Wi-Fi → Hotel sign-in** to open the browser. If the hotel blocks internet access without reporting a portal, you can still use that shortcut while the line says **Offline**.
+
+Home uses the last saved time zone, or Android’s zone on first use, and labels it **(last known)** until it can check the new location. On Android 13 and later, **Time unverified** means Android has no network time available or the system clock differs from it by at least a minute. Home leaves the system clock and time zone unchanged. A hotel or VPN can route traffic through another city and give Home the wrong time zone.
+
+After Android confirms internet access, Home checks the time zone and weather immediately if visible, or when you return. While offline or waiting for sign-in, it makes no new weather requests. If a lookup fails online, retries start after 15 seconds and gradually slow to once every five minutes. A successful time zone lookup still updates the clock if the weather service fails.
+
+[TravelHeader](../../launcher/app/src/main/java/com/gathin/tvhome/TravelHeader.java) asks [ipwho.is](https://ipwho.is/) for a time zone and approximate coordinates based on the public IP. It sends coordinates rounded to two decimal places to [Open-Meteo](https://open-meteo.com/) for current conditions in Fahrenheit. Home saves the time zone and caches the weather text, expiry time, boot count and Android network handle for up to 30 minutes of uninterrupted connectivity. It does not save coordinates or an IP address.
 
 ![Travel clock and weather](travel-clock.jpg)
 
