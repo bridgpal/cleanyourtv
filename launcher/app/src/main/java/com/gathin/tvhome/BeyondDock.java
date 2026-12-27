@@ -7,8 +7,9 @@ import java.util.List;
 final class BeyondDock {
     static final String PORTAL = "com.tcl.browser";
     static final String PIPES = "io.github.thewombraider.pipestv";
+    static final String SPOTIFY = "com.spotify.tv.android";
     private static final List<String> STREAMING = Arrays.asList(
-            "com.netflix.ninja", "com.spotify.tv.android", "tv.pluto.android", "com.kanopy.tvapp",
+            "com.netflix.ninja", SPOTIFY, "tv.pluto.android", "com.kanopy.tvapp",
             "com.stremio.one", "com.roku.web.trc", "com.apple.atve.androidtv.appletv", "com.google.android.youtube.tv",
             "com.amazon.amazonvideo.livingroom", "com.hulu.livingroomplus", "com.wbd.stream", "com.tubitv");
     private static final List<String> UTILITIES = Arrays.asList(

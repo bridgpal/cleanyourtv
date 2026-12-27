@@ -72,7 +72,9 @@ Credit goes to **[TheWombRaider](https://github.com/TheWombRaider/pipes-tv)** fo
 
 ## Fire button
 
-Press the flame next to the App Library to open [my fireplace video](https://www.youtube.com/watch?v=2wYtJwDkKIk) in YouTube for Android TV. It's a one-press shortcut for a fireplace on demand. It needs YouTube and an internet connection.
+Press the flame to open [my fireplace video](https://www.youtube.com/watch?v=2wYtJwDkKIk) in YouTube for Android TV. It needs YouTube and an internet connection.
+
+When Spotify for Android TV is installed, the music note next to the flame opens Spotify. Playback stays under your control.
 
 ![Fire button highlighted in the earlier top bar layout](docs/chromecast/fireplace.jpg)
 
@@ -88,7 +90,7 @@ The grid button opens the **App library**. The Streaming row includes The Roku C
 
 ### Hotel Wi-Fi
 
-Press **Wi-Fi** to open network settings. Hold OK for [hotel sign-in, Google Cast settings and network shortcuts](docs/chromecast/README.md#hotel-wi-fi). I keep BrowseHere installed for captive portals.
+Press or hold OK on the round **Wi-Fi** button to open the [menu for hotel sign-in, Google Cast and network settings](docs/chromecast/README.md#hotel-wi-fi). I keep BrowseHere installed for captive portals.
 
 ![Wi-Fi menu with Open captive portal, Google Cast and Network](docs/chromecast/wifi-menu.jpg)
 

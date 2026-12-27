@@ -66,6 +66,7 @@
     <string name="wallpaper_label">Wallpaper</string>
     <string name="appearance_label">Appearance</string>
     <string name="fireplace_video">Play fireplace on YouTube</string>
+    <string name="open_spotify" translatable="false">Open Spotify</string>
     <string name="wallpaper_state">Wallpaper: %1$s</string>
     <string name="fixed_wallpaper" translatable="false">Fixed picture</string>
     <string name="random_wallpaper" translatable="false">Shuffle</string>

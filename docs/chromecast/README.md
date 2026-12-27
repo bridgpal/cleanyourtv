@@ -27,13 +27,13 @@ Dusk Dunes, Graphite Dunes, Aurora and Liquid are built in. The other four anima
 
 ## Fireplace
 
-The top bar runs left to right from **Fireplace** to **App Library**, **Wi-Fi** and **Settings**. Press the flame to open the [fireplace video](https://www.youtube.com/watch?v=2wYtJwDkKIk) in YouTube for Android TV.
+The top bar runs left to right from **Fireplace** to **Music**, **App Library**, **Wi-Fi** and **Settings**. Press the flame to open the [fireplace video](https://www.youtube.com/watch?v=2wYtJwDkKIk) in YouTube for Android TV. The music note appears when Spotify for Android TV is installed. It opens Spotify without sending playback commands.
 
 ![Fireplace shortcut in the earlier top bar layout](fireplace.jpg)
 
 ## Hotel Wi-Fi
 
-Press the Wi-Fi icon for the usual network shortcut. Hold OK on it for three options.
+Press or hold OK on the round Wi-Fi button to open the same menu. Choose **Network settings** to change networks.
 
 - **Hotel sign-in** opens BrowseHere, or another browser if needed, at `http://neverssl.com/`. Hotel Wi-Fi can redirect that request to its sign-in page. If you see NeverSSL itself, the network did not redirect the request. Check the network and hotel instructions.
 - **Google Cast** shows whether the receiver app is enabled. Choose it, then select **Disable** or **Enable** on Android’s App info screen and confirm. This option appears on TVs with the Google Cast receiver and an App info screen.

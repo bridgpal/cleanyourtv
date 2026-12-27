@@ -895,7 +895,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnInputs = findViewById(R.id.btnInputs);
         View btnSettings = findViewById(R.id.btnSettings);
         btnInputs.setOnClickListener(v -> showInputs());
-        btnWifi.setOnClickListener(v -> openNetworkPill());
+        btnWifi.setOnClickListener(v -> {
+            if (Config.PERSONAL && wifiIconOnly) showWifiMenu();
+            else openNetworkPill();
+        });
         btnVpn.setOnClickListener(v -> openVpnPill());
         btnWifi.setOnLongClickListener(v -> {
             showWifiMenu();
@@ -914,6 +917,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         showInputsPill = cfg.showInputsPill;
         showInputsMenuRow = cfg.showInputsPill;
         btnLibraryTop = findViewById(R.id.btnLibraryTop);
+        if (Config.PERSONAL) {
+            ((TextView) btnLibraryTop).setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    R.drawable.ic_apps_soft_grid, 0, 0, 0);
+        }
         btnLibraryTop.setOnClickListener(v -> {
             onLibraryRequested();
             libraryFromTopBar = true;   // closing it goes back to this button, not to the pill after the last row
@@ -929,7 +936,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             fire.setOnClickListener(v -> open(new Intent(Intent.ACTION_VIEW,
                     android.net.Uri.parse("https://www.youtube.com/watch?v=2wYtJwDkKIk"))
                     .setPackage("com.google.android.youtube.tv")));
-            bar.addView(fire, bar.indexOfChild(btnWifi) + (getResources().getBoolean(R.bool.rtl_menu_bar) ? 1 : 0));
+            boolean mirrored = getResources().getBoolean(R.bool.rtl_menu_bar);
+            bar.addView(fire, bar.indexOfChild(btnWifi) + (mirrored ? 1 : 0));
             if (Config.PERSONAL && btnLibraryTop.getVisibility() == View.VISIBLE) {
                 // Swap the actual buttons so D-pad order follows the icons in either layout.
                 int wifiSlot = bar.indexOfChild(btnWifi);
@@ -941,6 +949,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
             topAppButtons.add(fire);
             fireplace = fire;
+            if (Config.PERSONAL && !cfg.topBarApps.contains(BeyondDock.SPOTIFY)) {
+                Intent spotify = getPackageManager().getLeanbackLaunchIntentForPackage(BeyondDock.SPOTIFY);
+                if (spotify != null) {
+                    music = (TextView) getLayoutInflater().inflate(R.layout.top_app_button, bar, false);
+                    music.setId(View.generateViewId());
+                    music.setContentDescription(getString(R.string.open_spotify));
+                    music.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_music, 0, 0, 0);
+                    music.setOnClickListener(v -> open(new Intent(spotify)));
+                    bar.addView(music, bar.indexOfChild(fire) + (mirrored ? 0 : 1));
+                    topAppButtons.add(music);
+                }
+            }
         }
         iconOnlyButtons = cfg.iconOnlyButtons;
         topMenu = cfg.topMenu;
@@ -3276,7 +3296,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private ColorStateList wifiNoInternetTint, wifiOfflineTint;
     /** The app library button in the top bar (library_button). */
     private View btnLibraryTop;
-    private TextView fireplace;
+    private TextView fireplace, music;
     /** The open library came from that button: closing it returns there instead of scrolling to the grid's end. */
     private boolean libraryFromTopBar;
     /** The open library came from the VPN pill (vpn_pill, no VPN app): closing it returns there while the pill still shows. */
@@ -3293,7 +3313,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         int inverse = tone.controls ? Color.WHITE : 0xFF121620;
         int[] focus = {android.R.attr.state_focused};
         ColorStateList icons = new ColorStateList(new int[][]{focus, new int[0]}, new int[]{inverse, ink});
-        for (TextView button : new TextView[]{fireplace, btnWifi, findViewById(R.id.btnLibraryTop),
+        for (TextView button : new TextView[]{fireplace, music, btnWifi, findViewById(R.id.btnLibraryTop),
                 findViewById(R.id.btnSettings)}) {
             if (button == null) continue;
             android.graphics.drawable.StateListDrawable bg = new android.graphics.drawable.StateListDrawable();
