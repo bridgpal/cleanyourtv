@@ -38,12 +38,8 @@
    `tests/test_string_format_arguments.py` names it once per folder, so renaming one key reds every
    locale folder whose file still carries the old name - one failure per folder, not one in total.
 6. Moving hard-coded text into resources is welcome; do not bundle unrelated build changes with it.
-7. Check the size gate before you push. A language's strings ship in the release APK, and that APK has to
-   stay under 655,360 B (640 KB): `launcher/app/build/outputs/apk/release/app-release.apk`, measured with
-   `stat -c %s` on Linux or `stat -f %z` on macOS, and checked by the "Launcher build and unit tests" job
-   on every pull request. `README.md` quotes the launcher at about 609 KB, so a full language can be the
-   difference between green and a failed build. A language that does not fit is a maintainer decision, not
-   something to land by dropping strings ([#1271](https://github.com/Gathin23/cleanyourtv/issues/1271)).
+7. CI reports the size of `launcher/app/build/outputs/apk/release/app-release.apk` without a fixed limit.
+   To compare local builds, use `stat -c %s` on Linux or `stat -f %z` on macOS.
 8. Build the launcher, set the TV's language (Android 13+: `tools/tv.py 'cmd locale set-app-locales com.gathin.tvhome --locales <tag>'`)
    and attach a screenshot. Right-to-left languages mirror the layout like Hebrew; `tests/test_hebrew_resources.py`
    checks that `layout-iw` keeps every view.

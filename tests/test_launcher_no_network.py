@@ -4,7 +4,7 @@
 `docs/DOS-AND-DONTS.md` puts `INTERNET`, Bluetooth, storage and notification-listener grants on its
 Don't side "even behind a switch", and `.github/maintainer/MAINTAINER.md` sends any launcher pull
 request that adds the permission or network access to `SHOWCASE.md` instead. Nothing read the file
-that decides it: the checks over `launcher/` are the `minSdk` floor, the APK size gate, the card
+that decides it: the checks over `launcher/` are the `minSdk` floor, the APK size report, the card
 contract, the Home path and the key helper, and `grep -rn uses-permission tests/` answered only the
 add-on pages, which read *their* manifests. `tests/test_locales_registered.py` opens this manifest too,
 for the locale config line alone.
