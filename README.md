@@ -72,9 +72,9 @@ Credit goes to **[TheWombRaider](https://github.com/TheWombRaider/pipes-tv)** fo
 
 ## Fire button
 
-Press the flame next to Wi-Fi to open [my fireplace video](https://www.youtube.com/watch?v=2wYtJwDkKIk) in YouTube for Android TV. It's a one-press shortcut for a fireplace on demand. It needs YouTube and an internet connection.
+Press the flame next to the App Library to open [my fireplace video](https://www.youtube.com/watch?v=2wYtJwDkKIk) in YouTube for Android TV. It's a one-press shortcut for a fireplace on demand. It needs YouTube and an internet connection.
 
-![Fire button highlighted to the left of Wi-Fi, App Library and Settings](docs/chromecast/fireplace.jpg)
+![Fire button highlighted in the earlier top bar layout](docs/chromecast/fireplace.jpg)
 
 ## Icons and App Library
 

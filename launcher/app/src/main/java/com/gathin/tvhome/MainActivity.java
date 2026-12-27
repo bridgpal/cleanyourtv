@@ -917,6 +917,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     android.net.Uri.parse("https://www.youtube.com/watch?v=2wYtJwDkKIk"))
                     .setPackage("com.google.android.youtube.tv")));
             bar.addView(fire, bar.indexOfChild(btnWifi) + (getResources().getBoolean(R.bool.rtl_menu_bar) ? 1 : 0));
+            if (Config.PERSONAL && btnLibraryTop.getVisibility() == View.VISIBLE) {
+                // Swap the actual buttons so D-pad order follows the icons in either layout.
+                int wifiSlot = bar.indexOfChild(btnWifi);
+                int librarySlot = bar.indexOfChild(btnLibraryTop);
+                bar.removeView(btnLibraryTop);
+                bar.addView(btnLibraryTop, wifiSlot);
+                bar.removeView(btnWifi);
+                bar.addView(btnWifi, librarySlot);
+            }
             topAppButtons.add(fire);
             fireplace = fire;
         }

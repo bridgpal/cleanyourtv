@@ -27,9 +27,9 @@ Dusk Dunes, Graphite Dunes, Aurora and Liquid are built in. The other four anima
 
 ## Fireplace
 
-Press the flame to the left of Wi-Fi to open the [fireplace video](https://www.youtube.com/watch?v=2wYtJwDkKIk) in YouTube for Android TV.
+The top bar runs left to right from **Fireplace** to **App Library**, **Wi-Fi** and **Settings**. Press the flame to open the [fireplace video](https://www.youtube.com/watch?v=2wYtJwDkKIk) in YouTube for Android TV.
 
-![Fireplace shortcut beside Wi-Fi](fireplace.jpg)
+![Fireplace shortcut in the earlier top bar layout](fireplace.jpg)
 
 ## Hotel Wi-Fi
 
