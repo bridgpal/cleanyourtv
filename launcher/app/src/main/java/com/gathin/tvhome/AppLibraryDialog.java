@@ -83,6 +83,8 @@ final class AppLibraryDialog {
     private final LinearLayout panel;
     private final boolean reducedMotion;
     private final boolean selectionMode;
+    private java.util.function.Consumer<ResolveInfo> replace;
+    private String replaceLabel;
     /** library_ok_opens without app_library_selection: OK opens every app, Add to Home is in the hold menu. */
     private final boolean okOpens;
     private final boolean animations;
@@ -200,6 +202,12 @@ final class AppLibraryDialog {
             closed = true;   // still loading: it never shows
             dismissed.run();
         }
+    }
+
+    /** Reuse the regular shelves as a picker without launching apps or offering shortcut edits. */
+    void pickReplacement(String label, java.util.function.Consumer<ResolveInfo> onPick) {
+        replaceLabel = label;
+        replace = onPick;
     }
 
     void show() {
@@ -364,6 +372,7 @@ final class AppLibraryDialog {
 
     /** Reuse translated actions instead of shipping another hint in every locale. */
     private String hint(boolean home) {
+        if (replace != null) return activity.getString(R.string.dock_replace_hint);
         if (selectionMode) return activity.getString(android.R.string.ok) + ": "
                 + activity.getString(home ? R.string.library_remove_shortcut : R.string.library_add_home);
         return activity.getString(home || okOpens ? R.string.library_hint_open : R.string.library_hint_add);
@@ -377,7 +386,8 @@ final class AppLibraryDialog {
         header.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(12), dp(4), dp(8), dp(4));
-        TextView title = text(activity.getString(R.string.app_library), 22, Color.WHITE);
+        TextView title = text(replace == null ? activity.getString(R.string.app_library)
+                : activity.getString(R.string.dock_replace_title, replaceLabel), 22, Color.WHITE);
         header.addView(title, new LinearLayout.LayoutParams(0, dp(36), 1));
         title.setGravity(Gravity.CENTER_VERTICAL | (rtl ? Gravity.RIGHT : Gravity.LEFT));
         title.setSingleLine(true);
@@ -534,7 +544,7 @@ final class AppLibraryDialog {
                 }
             });
             tile.setOnClickListener(v -> open(app));
-            tile.setOnLongClickListener(v -> { showActions(app, v); return true; });
+            if (replace == null) tile.setOnLongClickListener(v -> { showActions(app, v); return true; });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(width, dp(96));
             lp.setMargins(dp(6), dp(6), dp(6), dp(6));
             if (LibraryApps.recent(installTimes.getOrDefault(pkg, 0L), catalogTime)) {
@@ -635,6 +645,10 @@ final class AppLibraryDialog {
 
     private void open(ResolveInfo app) {
         close();
+        if (replace != null) {
+            replace.accept(app);
+            return;
+        }
         Intent intent = new Intent(Intent.ACTION_MAIN).setComponent(
                 new ComponentName(app.activityInfo.packageName, app.activityInfo.name));
         // TV apps keep the leanback launch intent, so an app already running resumes instead of restarting.

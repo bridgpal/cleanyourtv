@@ -35,11 +35,11 @@ Press the flame to the left of Wi-Fi to open the [fireplace video](https://www.y
 
 Press the Wi-Fi icon for the usual network shortcut. Hold OK on it for three options.
 
-- **Open captive portal** opens BrowseHere, or another browser if needed, at `http://neverssl.com/`. Hotel Wi-Fi can redirect that request to its sign-in page. If you see NeverSSL itself, the network did not redirect the request. Check the network and hotel instructions.
+- **Hotel sign-in** opens BrowseHere, or another browser if needed, at `http://neverssl.com/`. Hotel Wi-Fi can redirect that request to its sign-in page. If you see NeverSSL itself, the network did not redirect the request. Check the network and hotel instructions.
 - **Google Cast** shows whether the receiver app is enabled. Choose it, then select **Disable** or **Enable** on Android’s App info screen and confirm. This option appears on TVs with the Google Cast receiver and an App info screen.
-- **Network** opens Android’s Wi-Fi settings directly.
+- **Network settings** opens Android’s Wi-Fi settings directly.
 
-![Wi-Fi hold menu with captive portal, Google Cast and network settings](wifi-menu.jpg)
+[Earlier Wi-Fi menu screenshot](wifi-menu.jpg)
 
 ## Travel clock and privacy
 
@@ -119,7 +119,11 @@ A clean install starts with **Aurora** all day, six dock slots, 50% dock opacity
 
 ### Customize the setup
 
-The gear keeps Appearance, System settings and dock editing available. Launcher Settings is hidden from the gear and quick settings menus. For one-time access, an agent or developer can open the panel directly on an authorized device.
+The gear groups **Appearance** and **Edit dock** above **System settings** and **Restart…**. Restart opens Android’s power options when the Home button service is available.
+
+Choose **Edit dock** and press OK on a tile, or hold OK on the tile from Home. **Move** shifts the tile with the arrows. Press OK to place it and Back to save the order. **Replace** opens the App Library. Press OK on an app to put it in the same slot or Back to cancel. The previous app returns to the library.
+
+Launcher Settings is hidden from the gear and quick settings menus. For one-time access, an agent or developer can open the panel directly on an authorized device.
 
 ```sh
 adb shell am start -a com.gathin.tvhome.action.LAUNCHER_SETTINGS -n com.gathin.tvhome.personal/com.gathin.tvhome.MainActivity

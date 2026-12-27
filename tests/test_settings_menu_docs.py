@@ -29,7 +29,7 @@ VENDOR_NOTE = ROOT / "docs" / "devices" / "xiaomi-mitv-mteq0" / "xiaomi-mitv-mte
 METHOD = "private void showSettingsMenu()"
 BLOCK = "## Launcher settings and the default home"
 # addSettingsMenuRow(rows, popup, R.string.<name>, ...), however the call is wrapped.
-ROW = re.compile(r"addSettingsMenuRow\(\s*rows,\s*popup,\s*R\.string\.([a-z_]+)")
+ROW = re.compile(r"(?:addSettingsMenuRow|shortcut)\(\s*rows,\s*popup,\s*R\.string\.([a-z_]+)")
 
 
 def method_body(text, name=METHOD):
@@ -127,7 +127,7 @@ class MenuReaderTest(unittest.TestCase):
     def test_the_real_menu_is_read(self):
         body = method_body(MAIN_ACTIVITY.read_text(encoding="utf-8"))
         self.assertEqual(menu_rows(body),
-                         ["wallpaper_label", "system_settings_label", "launcher_settings", "inputs",
+                         ["appearance_label", "dock_edit", "system_settings_label", "launcher_settings", "inputs",
                           "quick_network", "native_settings", "module_cards", "dock_edit", "reorder",
                           "power_menu"])
 

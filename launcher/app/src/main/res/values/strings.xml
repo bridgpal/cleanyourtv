@@ -2,9 +2,14 @@
 <resources>
     <string name="app_name">Home</string>
     <string name="inputs">Inputs</string>
-    <string name="open_portal" translatable="false">Open captive portal</string>
-    <string name="cast_on_settings" translatable="false">Google Cast · On…</string>
-    <string name="cast_off_settings" translatable="false">Google Cast · Off…</string>
+    <string name="open_portal" translatable="false">Hotel sign-in</string>
+    <string name="cast_receiver" translatable="false">Google Cast</string>
+    <string name="network_settings" translatable="false">Network settings</string>
+    <string name="dock_replace" translatable="false">Replace</string>
+    <string name="dock_replace_title" translatable="false">Replace %1$s</string>
+    <string name="dock_replace_hint" translatable="false">OK to replace · Back to cancel</string>
+    <string name="dock_choose" translatable="false">Choose an app to move or replace</string>
+    <string name="dock_move" translatable="false">Use the arrows to move · OK to place · Back to finish</string>
     <string name="wifi">Wi-Fi</string>
     <string name="settings">Settings</string>
     <string name="choose_input">Inputs</string>

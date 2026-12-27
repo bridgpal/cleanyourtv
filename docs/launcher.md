@@ -54,9 +54,9 @@ Themes set the same keys plus a background colour and a wallpaper.
 
 ## Launcher settings and the default home
 
-Press or hold the gear to open the menu.
+Press or hold the gear to open the menu. The [personal six-app preset](chromecast/README.md#customize-the-setup) groups **Move** and **Replace** under **Edit dock**. Other layouts keep the separate editing modes described below.
 
-- **Wallpaper** opens the [wallpaper picker](chromecast/README.md#wallpaper).
+- **Appearance** opens the [wallpaper picker](chromecast/README.md#wallpaper).
 - **System settings** opens Android settings.
 - **Launcher settings** appears only when `launcher_settings_button` is enabled. See [how to open it or restore the entry](chromecast/README.md#customize-the-setup).
 - **Inputs** and **Network** appear when configured in the top menu.
@@ -65,7 +65,7 @@ Press or hold the gear to open the menu.
   Android's has no row for, such as Xiaomi's Account & Security with the ADB switch.
 - **Module cards**, with `module_cards`.
 - **Edit dock**, with `dock_row`.
-- **Reorder apps**: OK picks an app up, the arrows move it, Back places it, and Back again finishes.
+- **Reorder apps** on other layouts. OK picks an app up, the arrows move it, Back places it, and Back again finishes.
   With `tile_menu` (on by default since 3.3), holding OK on a tile offers **Move**, which picks that app up straight away.
 - **Restart…** while `HomeKeyService` runs, which opens the system power menu (a launcher may not
   restart the TV itself).

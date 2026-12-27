@@ -17,6 +17,22 @@ public class OrderTest {
 
     private static final List<String> DOCK = Arrays.asList("com.plexapp.android", "com.netflix.ninja");
 
+    @Test public void replacementKeepsTheSlotAndOtherApps() {
+        List<String> keys = Arrays.asList("a/.A", "b/.B", "c/.C");
+        Order next = Order.replace(DOCK, keys, 2, "b/.B", "d/.D");
+        assertEquals(Arrays.asList("a/.A", "d/.D", "c/.C"), next.keys);
+        assertEquals(2, Order.docked(Order.decode(Order.encode(next)), DOCK));
+        assertEquals(Arrays.asList("c/.C", "b/.B"), Order.replace(DOCK, keys, 2, "a/.A", "c/.C").keys);
+        assertEquals("a/.A", keys.get(0));
+    }
+
+    @Test public void replacementRejectsStaleSlotsAndDuplicateDockApps() {
+        List<String> keys = Arrays.asList("a/.A", "b/.B", "c/.C");
+        assertNull(Order.replace(DOCK, keys, 2, "missing", "d/.D"));
+        assertNull(Order.replace(DOCK, keys, 2, "c/.C", "d/.D"));
+        assertNull(Order.replace(DOCK, keys, 2, "a/.A", "b/.B"));
+    }
+
     @Test
     public void roundTrips() {
         Order o = new Order(Order.dockKey(DOCK), Arrays.asList("b/.B", "a/.A", "c/.C"));

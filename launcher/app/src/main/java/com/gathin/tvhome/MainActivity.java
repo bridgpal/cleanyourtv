@@ -371,6 +371,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private AppLibraryDialog appLibrary;
     private boolean appLibrarySelection;
     private boolean libraryOkOpens;
+    private boolean compactDock;
     private boolean libraryFocusPending;
     private RecyclerView.OnScrollListener pendingFocusScroll;
 
@@ -645,6 +646,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         grid = findViewById(R.id.grid);
         boolean sixTileDock = SixTileDock.enabled(cfg);
+        compactDock = Config.PERSONAL && sixTileDock && cfg.appLibrary && cfg.libraryButton
+                && cfg.libraryOkOpens && !cfg.appLibrarySelection;
         if (sixTileDock) {
             // Let the shelf extend beyond the header gutters without moving the clock or controls.
             View wrapper = (View) grid.getParent();
@@ -1621,7 +1624,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (ok && grid.hasFocus()) {
             // RecyclerView can briefly report NO_POSITION during a move or rebind. Still consume
             // OK on the grid: falling through would let the focused card open its app in reorder mode.
-            if (!down && pos >= 0) pickUp(pos);
+            if (!down && !event.isCanceled() && pos >= 0) {
+                if (compactDock && pos < COLUMNS) showTileActions(pos, focus, true);
+                else pickUp(pos);
+            }
             return true;
         }
         return super.dispatchKeyEvent(event);   // arrows navigate; OK on a top-bar pill works as usual
@@ -1642,7 +1648,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         if (!beginReorder()) return;
         focusTile(Math.max(0, Math.min(lastFocused, adapter.movableCount() - 1)));
-        Toast.makeText(this, R.string.reorder_hint, Toast.LENGTH_LONG).show();
+        Toast.makeText(this, compactDock ? R.string.dock_choose : R.string.reorder_hint, Toast.LENGTH_SHORT).show();
     }
 
     /** The start shared by reorder and edit-dock mode. False when there is nothing to move. */
@@ -1911,6 +1917,34 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     @Override
     public void onLibraryRequested() {
+        showLibrary(null);
+    }
+
+    private void replaceDockApp(String key, ResolveInfo app) {
+        String pkg = app.activityInfo.packageName;
+        String next = new ComponentName(pkg, app.activityInfo.name).flattenToShortString();
+        List<String> keys = adapter.movableKeys();
+        Order order = Order.replace(dockApps, keys, Math.min(keys.size(), adapter.dockFilled()), key, next);
+        if (order == null || adapter.onDock(pkg)) return;
+        String old = adapter.packageAt(adapter.positionOf(key));
+        boolean added = !adapter.containsPackage(pkg);
+        if (!added || LibraryApps.save(this, pkg, true)) {
+            if (LibraryApps.save(this, old, false)) {
+                if (Order.save(Order.file(this), order)) {
+                    adapter.setSavedOrder(Order.ranks(order, dockApps), order.docked);
+                    lastFocusedKey = next;
+                    lastFocused = order.keys.indexOf(next);
+                    reloadApps(true, true, false);
+                    return;
+                }
+                LibraryApps.save(this, old, true);
+            }
+            if (added) LibraryApps.save(this, pkg, false);
+        }
+        Toast.makeText(this, R.string.library_save_failed, Toast.LENGTH_LONG).show();
+    }
+
+    private void showLibrary(String replaceKey) {
         if (appLibrary != null) appLibrary.close();
         if (openPopup != null) openPopup.dismiss();
         libraryFocusPending = false;
@@ -1919,6 +1953,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         appLibrary = new AppLibraryDialog(this, animations, reducedMotion, appLibrarySelection, libraryOkOpens, adapter::onDock, adapter::containsPackage, () -> reloadApps(false), () -> {
             appLibrary = null;
             openPopup = null;
+            if (replaceKey != null) return;
             if (libraryFromTopBar) {
                 libraryFromTopBar = false;
                 btnLibraryTop.requestFocus();
@@ -1936,6 +1971,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 if (libraryFocusPending && appLibrary == null && hasWindowFocus() && !isFinishing()) focusLibrary();
             });
         }, libraryExcludedApps);
+        if (replaceKey != null) {
+            appLibrary.pickReplacement(adapter.labelAt(adapter.positionOf(replaceKey)),
+                    app -> replaceDockApp(replaceKey, app));
+        }
         openPopup = appLibrary.popup;
         appLibrary.show();
     }
@@ -3370,8 +3409,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void showWifiMenu() {
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
-        PopupWindow popup = glassPopup(panel, (int) (244 * density));
-        addSettingsMenuRow(rows, popup, R.string.open_portal, this::openPortal);
+        PopupWindow popup = glassPopup(panel, (int) (300 * density));
+        shortcut(rows, popup, R.string.open_portal, R.drawable.ic_menu_portal, 0, this::openPortal);
         // The receiver's notification settings only affect shared playback controls.
         // Android owns the Enable/Disable action on the receiver's App info page.
         String receiver = "com.google.android.apps.mediashell";
@@ -3379,12 +3418,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             boolean enabled = getPackageManager().getApplicationInfo(receiver,
                     PackageManager.MATCH_DISABLED_COMPONENTS).enabled;
             Intent info = SystemSettings.appInfo(this, receiver);
-            if (info != null) addSettingsMenuRow(rows, popup,
-                    enabled ? R.string.cast_on_settings : R.string.cast_off_settings, () -> open(info));
+            if (info != null) shortcut(rows, popup, R.string.cast_receiver, R.drawable.ic_menu_cast,
+                    enabled ? R.string.on : R.string.off, () -> open(info));
         } catch (PackageManager.NameNotFoundException absent) {
             // Other TV firmware may not have Google Cast.
         }
-        addSettingsMenuRow(rows, popup, R.string.quick_network,
+        shortcut(rows, popup, R.string.network_settings, R.drawable.ic_menu_network, 0,
                 () -> open(systemIntent(Settings.ACTION_WIFI_SETTINGS)));
         dropIn(popup, panel, btnWifi, getResources().getBoolean(R.bool.rtl_menu_bar)
                 ? Gravity.START : Gravity.END);
@@ -3953,12 +3992,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (200 * density));
-        addSettingsMenuRow(rows, popup, R.string.appearance_label,
+        shortcut(rows, popup, R.string.appearance_label, R.drawable.ic_menu_wall, 0,
                 () -> WallpaperGallery.open(this, () -> {
                     refreshWallpaper();
                     if (resumed) wallpaperPlayer.start();
                 }));
-        addSettingsMenuRow(rows, popup, R.string.system_settings_label,
+        if (compactDock) {
+            shortcut(rows, popup, R.string.dock_edit, R.drawable.ic_menu_dock, 0, this::toggleReorder);
+            addSeparator(rows);
+        }
+        shortcut(rows, popup, R.string.system_settings_label, R.drawable.ic_menu_system, 0,
                 () -> open(systemIntent(Settings.ACTION_SETTINGS)));
         if (launcherSettingsButton) addSettingsMenuRow(rows, popup, R.string.launcher_settings,
                 () -> startActivityForResult(new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST));
@@ -3976,12 +4019,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             });
         }
         if (moduleCards && !cards.isEmpty()) addSettingsMenuRow(rows, popup, R.string.module_cards, this::showModuleCards);
-        if (dockRow) addSettingsMenuRow(rows, popup, R.string.dock_edit, this::startDockEdit);
-        addSettingsMenuRow(rows, popup, R.string.reorder, this::toggleReorder);
+        if (!compactDock) {
+            if (dockRow) addSettingsMenuRow(rows, popup, R.string.dock_edit, this::startDockEdit);
+            addSettingsMenuRow(rows, popup, R.string.reorder, this::toggleReorder);
+        }
         // A launcher may not restart the TV itself; the Home key helper can open the system power menu instead.
-        if (HomeKeyService.canOpenPowerMenu()) addSettingsMenuRow(rows, popup, R.string.power_menu, HomeKeyService::openPowerMenu);
+        if (HomeKeyService.canOpenPowerMenu()) shortcut(rows, popup, R.string.power_menu,
+                R.drawable.ic_menu_restart, 0, HomeKeyService::openPowerMenu);
         panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-        popup.setWidth(Math.max((int) (200 * density), panel.getMeasuredWidth()));
+        popup.setWidth(Math.max((int) (280 * density), panel.getMeasuredWidth()));
         // Hebrew puts Settings at the left of the header: grow the menu inward from it.
         dropIn(popup, panel, anchor, getResources().getBoolean(R.bool.rtl_menu_bar)
                 ? Gravity.START : Gravity.END);
@@ -4085,6 +4131,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     public void onTileLongPress(int position, View card) {
         if (reordering || openPopup != null) return;
+        showTileActions(position, card, false);
+    }
+
+    private void showTileActions(int position, View card, boolean editing) {
         String key = adapter.keyAt(position);
         String pkg = adapter.packageAt(position);
         // Empty dock slots and the Default-home tile carry the launcher's own package: no menu for them.
@@ -4092,25 +4142,30 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
         PopupWindow popup = glassPopup(panel, (int) (200 * density));
-        if (dockRow && position < adapter.movableCount()) {
+        boolean replace = compactDock && position < COLUMNS;
+        if (!replace && dockRow && position < adapter.movableCount()) {
             boolean inDock = position < COLUMNS;
             addSettingsMenuRow(rows, popup, inDock ? R.string.tile_replace_in_dock : R.string.tile_add_to_dock,
                     () -> startDockEditFor(key, inDock));
         }
         if (position < adapter.movableCount()) addSettingsMenuRow(rows, popup, R.string.tile_move, () -> {
-            if (!beginReorder()) return;
+            if (!editing && !beginReorder()) return;
             int at = adapter.positionOf(key);   // beginReorder can rebuild the tiles
-            if (at < 0) return;
+            if (at < 0) { endReorder(); return; }
             focusTile(at);
             pickUp(at);
-            Toast.makeText(this, R.string.reorder_hint, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, compactDock ? R.string.dock_move : R.string.reorder_hint, Toast.LENGTH_LONG).show();
         });
-        if (appLibraryEnabled) addSettingsMenuRow(rows, popup, R.string.library_remove_shortcut, () -> {
+        if (replace) addSettingsMenuRow(rows, popup, R.string.dock_replace, () -> {
+            endReorder();
+            showLibrary(key);
+        });
+        if (!editing && appLibraryEnabled) addSettingsMenuRow(rows, popup, R.string.library_remove_shortcut, () -> {
             if (LibraryApps.save(this, pkg, false)) reloadApps(false);
             else Toast.makeText(this, R.string.library_save_failed, Toast.LENGTH_LONG).show();
         });
         // Some firmware has no App info page at all; a row that only toasts "can't open" helps nobody.
-        Intent info = SystemSettings.appInfo(this, pkg);
+        Intent info = editing ? null : SystemSettings.appInfo(this, pkg);
         if (info != null) addSettingsMenuRow(rows, popup, R.string.library_app_info, () -> open(info));
         panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
         popup.setWidth(Math.max((int) (200 * density), panel.getMeasuredWidth()));
@@ -4132,7 +4187,27 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         rows.getChildAt(0).requestFocus();
     }
 
-    private void addSettingsMenuRow(LinearLayout rows, PopupWindow popup, int title, Runnable action) {
+    private void shortcut(LinearLayout rows, PopupWindow popup, int title, int icon, int state, Runnable action) {
+        View row = addSettingsMenuRow(rows, popup, title, action);
+        ImageView image = row.findViewById(R.id.icon);
+        image.setImageResource(icon);
+        image.setVisibility(View.VISIBLE);
+        row.getLayoutParams().height = (int) (48 * density);
+        image.getLayoutParams().width = image.getLayoutParams().height = (int) (24 * density);
+        TextView label = row.findViewById(R.id.title);
+        label.setTextSize(18);
+        TextView status = row.findViewById(R.id.status);
+        status.setTextSize(16);
+        status.setTextColor(label.getTextColors());
+        status.setAlpha(.8f);
+        if (state != 0) status.setText(state);
+        status.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_menu_next, 0);
+        status.setCompoundDrawableTintList(label.getTextColors());
+        status.setCompoundDrawablePadding((int) (8 * density));
+        status.setVisibility(View.VISIBLE);
+    }
+
+    private View addSettingsMenuRow(LinearLayout rows, PopupWindow popup, int title, Runnable action) {
         View row = getLayoutInflater().inflate(R.layout.item_input, rows, false);
         row.findViewById(R.id.icon).setVisibility(View.GONE);
         row.findViewById(R.id.dot).setVisibility(View.GONE);
@@ -4159,6 +4234,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             return true;
         });
         rows.addView(row);
+        return row;
     }
 
     /**

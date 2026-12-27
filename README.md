@@ -20,7 +20,9 @@ Move across to **Tubi** and the right end does the same thing. The left end retu
 
 ![Tubi focused, with the glass dock rounded around the last tile](docs/chromecast/dock-last.jpg)
 
-My row is **Apple TV · YouTube · Prime Video · Hulu · Max · Tubi**. I use 50% dock opacity, no greeting and no second row. New installs stay in the App Library. Under the gear, **Edit dock** replaces the app in a slot. **Reorder apps** lets you pick up a tile with OK, move it with the arrows and put it down with OK.
+My row is **Apple TV · YouTube · Prime Video · Hulu · Max · Tubi**. I use 50% dock opacity, no greeting and no second row. New installs stay in the App Library.
+
+Choose **Gear → Edit dock** and press OK on a tile, or hold OK on it directly. Choose **Move** to slide it with the arrows, press OK to place it, then Back to finish. Choose **Replace** to pick another app from the App Library. The old app stays installed.
 
 ## Animated wallpapers
 

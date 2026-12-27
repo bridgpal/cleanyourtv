@@ -56,6 +56,17 @@ final class Order {
         return String.join(",", dockApps);
     }
 
+    /** Preserve all other positions, even if the replacement already has a shortcut below the dock. */
+    static Order replace(List<String> dockApps, List<String> keys, int docked, String current, String next) {
+        int slot = keys.indexOf(current);
+        int from = keys.indexOf(next);
+        if (slot < 0 || slot >= docked || (from >= 0 && from < docked)) return null;
+        List<String> result = new ArrayList<>(keys);
+        result.remove(next);
+        result.set(slot, next);
+        return new Order(dockKey(dockApps), result, docked);
+    }
+
     static String encode(Order order) {
         StringBuilder sb = new StringBuilder(MAGIC).append('\n').append(DOCK).append(order.dock).append('\n');
         if (order.docked >= 0) sb.append(DOCKED).append(order.docked).append('\n');
